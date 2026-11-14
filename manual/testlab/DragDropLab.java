@@ -319,6 +319,29 @@ public class DragDropLab {
     private String menuPicked;
     // The mouse events that reached the menu shown after a drag
     private int menuMouseEvents;
+    private int dropMenuMouseEvents;
+    /** The window whose scene got the last MOUSE_PRESSED, of those that logButtons watches. */
+    private volatile String lastPressWindow;
+
+    /**
+     * Counts the mouse events that reach the scene of a menu, once its first
+     * show has made that scene.
+     */
+    private void countMouseEvents(ContextMenu menu, String when, Runnable count) {
+        boolean[] added = {false};
+        menu.setOnShown(e -> {
+            if (added[0]) {
+                return;
+            }
+            added[0] = true;
+            menu.getScene().addEventFilter(MouseEvent.ANY, m -> {
+                count.run();
+                if (logMouse.isSelected() && m.getEventType() != MouseEvent.MOUSE_MOVED) {
+                    log(m.getEventType() + " in the menu shown " + when + ", on " + m.getTarget());
+                }
+            });
+        });
+    }
     private ListView<String> todoList;
     private ListView<String> doneList;
     private boolean reorderedInList;
@@ -512,11 +535,14 @@ public class DragDropLab {
             stage.requestFocus();
         });
         // The keys that reach the scene, during a drag too, with the mouse events of -Ddragdrop.logMouse
-        TestKit.whenInScene(grabSource, scene -> scene.addEventFilter(javafx.scene.input.KeyEvent.ANY, e -> {
-            if (logMouse.isSelected()) {
-                log(e.getEventType() + " " + e.getCode() + " in the scene" + (drag() ? ", during a drag" : ""));
-            }
-        }));
+        TestKit.whenInScene(grabSource, scene -> {
+            scene.addEventFilter(javafx.scene.input.KeyEvent.ANY, e -> {
+                if (logMouse.isSelected()) {
+                    log(e.getEventType() + " " + e.getCode() + " in the scene" + (drag() ? ", during a drag" : ""));
+                }
+            });
+            logButtons(scene, "the main window");
+        });
         suite.setAfterRobotFailure(this::resetOptions);
         suite.onTab(modes, "Copy", "Move", "Link", "Incompatible modes", "Ctrl chooses COPY", "Shift chooses MOVE",
                 "Ctrl+Shift chooses LINK", "Shift pressed during the drag", "Ctrl released during the drag",
@@ -1303,12 +1329,7 @@ public class DragDropLab {
             dragEndMenu.getItems().add(item);
         }
         // Where the clicks of the menu go, with -Ddragdrop.logMouse
-        dragEndMenu.setOnShown(e -> dragEndMenu.getScene().addEventFilter(MouseEvent.ANY, m -> {
-            menuMouseEvents++;
-            if (logMouse.isSelected() && m.getEventType() != MouseEvent.MOUSE_MOVED) {
-                log(m.getEventType() + " in the menu shown after the drag, on " + m.getTarget());
-            }
-        }));
+        countMouseEvents(dragEndMenu, "after the drag", () -> menuMouseEvents++);
         VBox source = new VBox(styled("Drag me", "title"), result);
         source.getStyleClass().addAll("tile", "source");
         menuSource = source;
@@ -1357,6 +1378,7 @@ public class DragDropLab {
      */
     private Node dropMenuCard() {
         dropMenu = new ContextMenu();
+        countMouseEvents(dropMenu, "at the drop", () -> dropMenuMouseEvents++);
         for (String name : List.of("Alpha", "Beta", "Gamma")) {
             MenuItem item = new MenuItem(name);
             item.setId("drop-" + name.toLowerCase(Locale.ROOT));
@@ -2092,6 +2114,7 @@ public class DragDropLab {
         root.setStyle("-fx-background-color: #f8fafc;");
         Scene scene = new Scene(root, 320, 150);
         scene.getStylesheets().add(STYLESHEET);
+        logButtons(scene, "the second window");
         secondStage = new Stage();
         secondStage.setTitle("Drag and drop: second window");
         secondStage.initOwner(stage);
@@ -2577,10 +2600,17 @@ public class DragDropLab {
                     TestKit.drag(dropMenuSource, dropMenuTarget);
                     await("the context menu, try " + i, 5000, () -> dropMenu.isShowing());
                     Node item = awaitMenuItem(dropMenu, id);
+                    fx(() -> dropMenuMouseEvents = 0);
                     TestKit.move(fx(() -> TestKit.center(item)));
-                    await("the item highlighted under the pointer, try " + i, item::isHover);
-                    TestKit.click(fx(() -> TestKit.center(item)));
                     int attempt = i;
+                    try {
+                        await("the item highlighted under the pointer", 3000, item::isHover);
+                    } catch (AssertionError e) {
+                        throw new AssertionError("JDK-8395594: the item of the menu shown at the drop did not "
+                                + "highlight under the pointer, try " + attempt + ", with "
+                                + fx(() -> dropMenuMouseEvents) + " mouse events on the menu", e);
+                    }
+                    TestKit.click(fx(() -> TestKit.center(item)));
                     await("the item action, try " + attempt, () -> dropMenuPicked != null);
                     await("the menu hidden, try " + attempt, () -> !dropMenu.isShowing());
                     check(unexpected[0] == 0, "the click reached the window below, try " + i);
@@ -2741,7 +2771,21 @@ public class DragDropLab {
             TestKit.dragHover(outside);
             TestKit.dragRelease(outside);
             await("DRAG_DONE after the release outside", 5000, () -> grabDone != null);
-            check("not accepted".equals(fx(() -> grabDone)), "the drag ended " + fx(() -> grabDone));
+            if (!"not accepted".equals(fx(() -> grabDone))) {
+                // What is beside the window may take the drop and open something
+                // there, which Escape closes: the screen after the drop and after
+                // Escape, with the same pointer, tell
+                TestKit.pause(800);
+                javafx.scene.image.Image dropped = captureAround(outside);
+                TestKit.shortcut(KeyCode.ESCAPE);
+                TestKit.pause(800);
+                int changed = changedPixels(dropped, captureAround(outside));
+                throw new AssertionError("the drag ended " + fx(() -> grabDone) + ", released on the desktop at "
+                        + TestKit.fmt(outside) + (changed < 0 ? "" : changed > 0
+                        ? ", which showed something there that Escape closed (" + changed + " pixels): the "
+                        + "desktop took the drop"
+                        : ", where nothing showed on the screen"));
+            }
             check(fx(() -> grabDrops(grabTarget)) == drops, "the destination received a drop");
             checkPointerAfterDrag("after a release at " + TestKit.fmt(outside));
             return "not accepted at " + TestKit.fmt(outside) + ", the pointer worked";
@@ -3498,7 +3542,15 @@ public class DragDropLab {
                 openSecondWindowForTest();
                 int drops = fx(() -> winMainDrops);
                 fx(() -> winSourceDone = null);
+                log("From " + TestKit.fmt(fx(() -> TestKit.center(winSource))) + " in the second window at "
+                        + fx(() -> secondStage.getX() + ", " + secondStage.getY()));
+                lastPressWindow = null;
                 TestKit.drag(fx(() -> TestKit.center(winSource)), fx(() -> TestKit.center(winMainTarget)));
+                if ("the main window".equals(lastPressWindow)) {
+                    throw new AssertionError("the press on the second window reached the main window: the glass "
+                            + "keeps the pointer grabbed by the window of an earlier drag (sm_mouse_drag_window), "
+                            + "as the release that ends that drag never reached it");
+                }
                 await("the drop in the main window", 5000, () -> winMainDrops > drops);
                 await("DRAG_DONE", 5000, () -> winSourceDone != null);
                 check("accepted COPY".equals(fx(() -> winSourceDone)), "the drag ended " + fx(() -> winSourceDone));
@@ -3802,6 +3854,31 @@ public class DragDropLab {
      * A point of the desktop beside the window, on its screen, at the height
      * of a node, or skips when the window leaves no room.
      */
+    /** The screen around a point, or null when it cannot be captured. */
+    private static javafx.scene.image.Image captureAround(Point2D p) {
+        try {
+            return fx(() -> TestKit.robot().getScreenCapture(null, p.getX() - 100, p.getY() - 100, 200, 200, false));
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** How many pixels differ between two captures, or -1 without both. */
+    private static int changedPixels(javafx.scene.image.Image a, javafx.scene.image.Image b) {
+        if (a == null || b == null || a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight()) {
+            return -1;
+        }
+        int changed = 0;
+        for (int y = 0; y < (int) a.getHeight(); y++) {
+            for (int x = 0; x < (int) a.getWidth(); x++) {
+                if (a.getPixelReader().getArgb(x, y) != b.getPixelReader().getArgb(x, y)) {
+                    changed++;
+                }
+            }
+        }
+        return changed;
+    }
+
     private Point2D outsideWindow(Node from) {
         return fx(() -> {
             Point2D source = TestKit.center(from);
@@ -3946,6 +4023,18 @@ public class DragDropLab {
         VBox box = card("Event log", logView, tools);
         VBox.setVgrow(box, Priority.ALWAYS);
         return box;
+    }
+
+    /** The presses and releases that reach a scene, with -Ddragdrop.logMouse. */
+    private void logButtons(Scene scene, String name) {
+        scene.addEventFilter(MouseEvent.MOUSE_PRESSED, e -> lastPressWindow = name);
+        scene.addEventFilter(MouseEvent.ANY, e -> {
+            if (logMouse.isSelected() && (e.getEventType() == MouseEvent.MOUSE_PRESSED
+                    || e.getEventType() == MouseEvent.MOUSE_RELEASED || e.getEventType() == MouseEvent.DRAG_DETECTED)) {
+                log(String.format(Locale.ROOT, "%s in %s at screen %.1f, %.1f on %s, primary down %b",
+                        e.getEventType(), name, e.getScreenX(), e.getScreenY(), e.getTarget(), e.isPrimaryButtonDown()));
+            }
+        });
     }
 
     private void logMouseEvents(Node node, String name) {

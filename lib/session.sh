@@ -67,6 +67,14 @@ export GSETTINGS_BACKEND=keyfile
 # The permission store of the portals, apart from the one of the host
 export XDG_DATA_HOME="$JT_HOME/.local/share"
 mkdir -p "$XDG_DATA_HOME"
+# A temporary directory of its own: the containers share the /tmp of the
+# host, so that the environments that run at the same time would overwrite the
+# files of each other (the files that the labs drag, and the temporary files
+# that they count). Java takes java.io.tmpdir, not TMPDIR; a -Djava.io.tmpdir
+# of --jvm-args comes after, and wins
+JT_TMP=$(mktemp -d "${TMPDIR:-/tmp}/jfx-tester-$JT_ENV.XXXXXX") || exit 1
+export TMPDIR="$JT_TMP"
+export JT_JVM_ARGS="-Djava.io.tmpdir=$JT_TMP $JT_JVM_ARGS"
 
 # The robot tries the tokens that it saved, in order, before each action: one
 # that no longer gives a stream makes it close the session of the next, which
@@ -147,6 +155,7 @@ cleanup() {
         "$RUNTIME_DIR/at-spi/bus_$ATSPI_DISPLAY"
     kill_session
     kill -KILL $CHILDREN 2>/dev/null
+    rm -rf "$JT_TMP"
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
@@ -907,6 +916,16 @@ if [ "$SESSION_TYPE" = wayland ]; then
                export JT_JVM_ARGS ;;
         esac
     fi
+fi
+# KWin on X11 has no EIS, so that the remote desktop portal of KDE gives
+# libei no session there: its tests take the Robot of JavaFX (XTest) instead
+if [ "$JT_DESKTOP:$SESSION_TYPE" = kde:x11 ]; then
+    case "$JT_JVM_ARGS" in
+        *-Dtests.input=libei*)
+            echo "KWin on X11 has no libei: the tests use the Robot of JavaFX" >&2
+            JT_JVM_ARGS=$(printf '%s' "$JT_JVM_ARGS" | sed 's/-Dtests\.input=libei/-Dtests.input=javafx/g')
+            export JT_JVM_ARGS ;;
+    esac
 fi
 dbus-update-activation-environment DISPLAY XAUTHORITY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP \
     > /dev/null 2>&1
