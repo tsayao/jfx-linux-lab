@@ -19,6 +19,9 @@ With the OpenJFX sources in `~/jfx`, and `toolbox`, `podman` and `rsync` on the 
 # Build the SDK on Ubuntu 22.04
 ./jfx-linux-lab --distros=ubuntu:22.04 --source=$HOME/jfx --build-only
 
+# Or the complete SDK, with media and WebKit (an hour or more the first time)
+./jfx-linux-lab --distros=ubuntu:22.04 --source=$HOME/jfx --build-only --full
+
 # Run some system tests with that build, with no window on your desktop
 ./jfx-linux-lab --distros=ubuntu:22.04 --headless --tests='test.robot.javafx.stage.*'
 
