@@ -1,9 +1,14 @@
 # jfx-linux-lab
 
-A tool for testing JavaFX (OpenJFX) on many Linux environments from one machine.
-It runs the system tests, or a manual test, on the distributions and desktops you
-choose, using [Toolbx](https://containertoolbx.org). Your running desktop and your
-own build stay untouched.
+> [!WARNING]
+> This project was generated with AI. Its code and documentation were written
+> by an AI assistant: review them before you rely on them, and expect mistakes.
+
+A tool for building and testing JavaFX (OpenJFX) on many Linux environments from
+one machine. It builds OpenJFX from your sources, and runs the system tests, or a
+manual test, on the distributions and desktops you choose, using
+[Toolbx](https://containertoolbx.org). Your running desktop and your own build
+stay untouched.
 
 ```sh
 ./jfx-linux-lab --source=$HOME/jfx --distros=fedora:44,ubuntu:24.04,arch --desktops=gnome,kde --headless --parallel
