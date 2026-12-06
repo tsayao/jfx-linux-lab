@@ -286,32 +286,15 @@ packages_session() {
     esac
 }
 
-# What the GTK 4 glass of jfx-wayland needs (--wayland): GTK 4 and libadwaita,
-# Vulkan and GBM for its Prism pipelines, and the tools of its labs, wl-copy
-# and wl-paste of the clipboard and the AT-SPI bindings of the accessibility
-packages_wayland() {
-    case "$(family "$1")" in
-        fedora|rhel) echo gtk4 libadwaita vulkan-loader mesa-vulkan-drivers mesa-libgbm wl-clipboard \
-            python3-gobject at-spi2-core google-noto-color-emoji-fonts ;;
-        ubuntu) echo libgtk-4-1 libadwaita-1-0 libvulkan1 mesa-vulkan-drivers libgbm1 wl-clipboard \
-            python3-gi gir1.2-atspi-2.0 at-spi2-core fonts-noto-color-emoji ;;
-        arch) echo gtk4 libadwaita vulkan-icd-loader vulkan-radeon vulkan-intel mesa wl-clipboard \
-            python-gobject at-spi2-core noto-fonts-emoji ;;
-    esac
-}
-
-# An input method framework of --ime: its daemon, its modules of GTK 3 and,
-# with the GTK 4 glass (--wayland), of GTK 4, and Hangul, which the lab
-# composes with on fcitx5
+# An input method framework of --ime: its daemon, its modules of GTK 3, and
+# Hangul, which the lab composes with on fcitx5
 packages_ime() {
     case "$(family "$1"):$2" in
-        fedora:ibus|rhel:ibus) printf '%s ' ibus ibus-gtk3 ibus-hangul; [ -n "$3" ] && printf '%s ' ibus-gtk4 ;;
-        ubuntu:ibus) printf '%s ' ibus ibus-gtk3 ibus-hangul; [ -n "$3" ] && printf '%s ' ibus-gtk4 ;;
+        fedora:ibus|rhel:ibus) printf '%s ' ibus ibus-gtk3 ibus-hangul ;;
+        ubuntu:ibus) printf '%s ' ibus ibus-gtk3 ibus-hangul ;;
         arch:ibus) printf '%s ' ibus ibus-hangul ;;
-        fedora:fcitx5|rhel:fcitx5) printf '%s ' fcitx5 fcitx5-gtk3 fcitx5-hangul
-            [ -n "$3" ] && printf '%s ' fcitx5-gtk4 ;;
-        ubuntu:fcitx5) printf '%s ' fcitx5 fcitx5-frontend-gtk3 fcitx5-hangul
-            [ -n "$3" ] && printf '%s ' fcitx5-frontend-gtk4 ;;
+        fedora:fcitx5|rhel:fcitx5) printf '%s ' fcitx5 fcitx5-gtk3 fcitx5-hangul ;;
+        ubuntu:fcitx5) printf '%s ' fcitx5 fcitx5-frontend-gtk3 fcitx5-hangul ;;
         arch:fcitx5) printf '%s ' fcitx5 fcitx5-gtk fcitx5-hangul ;;
     esac
     echo

@@ -120,7 +120,6 @@ public class RobotLab {
         Color.web("#ff0000"), Color.web("#00ff00"), Color.web("#0000ff"), Color.web("#ffffff"), Color.web("#f59e0b")
     };
 
-    private boolean backdropSupported;
     private TestRobot robot;
     private Stage stage;
 
@@ -155,7 +154,6 @@ public class RobotLab {
      */
     Region content(Stage stage) {
         this.stage = stage;
-        backdropSupported = Boolean.getBoolean("glass.gtk4.backdrop.active");
         robot = TestKit.robot();
         defineTests();
         suite.setBeforeRun(() -> {

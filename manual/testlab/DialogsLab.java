@@ -80,12 +80,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 /**
- * A laboratory for the common dialogs: the file and folder choosers, which the
- * GTK 4 glass shows through the file chooser portal of the desktop (or a
- * GtkFileDialog with -Dglass.gtk4.portal=false), and the dialogs of JavaFX
- * controls: alerts, a text input dialog and a choice dialog. Its tests (see
- * TestKit) answer the dialogs with the keyboard of the robot: in a file
- * chooser, Ctrl+L and a path, Enter to accept and Escape to cancel.
+ * A laboratory for the common dialogs: the file and folder choosers, and the
+ * dialogs of JavaFX controls: alerts, a text input dialog and a choice dialog.
+ * Its tests (see TestKit) answer the dialogs of JavaFX with the keyboard of
+ * the robot. The file choosers block the FX thread until they close, so the
+ * robot cannot answer them: their tests are skipped, and the buttons of the
+ * lab open them by hand.
  */
 public class DialogsLab {
 
@@ -103,12 +103,10 @@ public class DialogsLab {
     static final String STYLESHEET = "data:text/css;base64,"
             + Base64.getEncoder().encodeToString(CSS.getBytes(StandardCharsets.UTF_8));
 
-    private static final long DIALOG_TIMEOUT_S = 20;
     private static final int LOG_SIZE = 300;
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
 
     final TestKit.Suite suite = new TestKit.Suite("Dialogs");
-    private boolean backdropSupported;
     private Stage stage;
     private final ObservableList<String> log = FXCollections.observableArrayList();
     private final ListView<String> logView = new ListView<>(log);
@@ -122,7 +120,6 @@ public class DialogsLab {
      */
     Region content(Stage stage) {
         this.stage = stage;
-        backdropSupported = Boolean.getBoolean("glass.gtk4.backdrop.active");
         defineTests();
         suite.setBeforeRun(() -> {
             stage.toFront();
@@ -185,7 +182,7 @@ public class DialogsLab {
         Button input = new Button("Text input");
         input.setOnAction(e -> show("Text input", new TextInputDialog("JavaFX").showAndWait().orElse(null)));
         Button choice = new Button("Choice");
-        choice.setOnAction(e -> show("Choice", new ChoiceDialog<>("GTK 4", "GTK 3", "GTK 4", "Wayland")
+        choice.setOnAction(e -> show("Choice", new ChoiceDialog<>("Xwayland", "Xorg", "Xwayland", "Wayland")
                 .showAndWait().orElse(null)));
         ownerTarget.setOnAction(e -> {
             ownerClicks++;
@@ -492,58 +489,26 @@ public class DialogsLab {
             return "\"" + answer + "\"";
         });
         suite.robot("Choice", "Picks the next choice of a ChoiceDialog with the keyboard", () -> {
-            Object answer = dialog(() -> new ChoiceDialog<>("GTK 3", "GTK 3", "GTK 4", "Wayland"), () -> {
+            Object answer = dialog(() -> new ChoiceDialog<>("Xorg", "Xorg", "Xwayland", "Wayland"), () -> {
                 // The choice box has the focus: Down selects the next item
                 TestKit.shortcut(KeyCode.DOWN);
                 TestKit.pause(150);
                 TestKit.shortcut(KeyCode.ENTER);
             });
-            check("GTK 4".equals(answer), "the dialog answered " + answer);
+            check("Xwayland".equals(answer), "the dialog answered " + answer);
             return "\"" + answer + "\"";
         });
     }
 
     /**
-     * Shows a file or folder chooser from the FX thread, without waiting for
-     * it there, runs the answer of the robot once the dialog took the focus,
-     * and returns what the chooser returned.
+     * A file or folder chooser, which the robot cannot answer: its native loop
+     * holds Platform.runLater back until it closes, and the robot needs the FX
+     * thread. The test is skipped.
      */
-    private <T> T choose(Supplier<T> chooser, Runnable answer) throws Exception {
-        if (!"Gtk4".equalsIgnoreCase(System.getProperty("glass.platform"))) {
-            // Its native loop holds Platform.runLater back, and the robot needs the FX thread
-            TestKit.skip("The file chooser of the GTK 3 glass blocks the FX thread until it closes, so the robot "
-                    + "cannot answer it: try it with the buttons of the lab");
-        }
-        CompletableFuture<T> future = new CompletableFuture<>();
-        Platform.runLater(() -> {
-            try {
-                T value = chooser.get();
-                show("Chooser", value);
-                future.complete(value);
-            } catch (Throwable t) {
-                future.completeExceptionally(t);
-            }
-        });
-        // The chooser of the portal is a window of another process
-        TestKit.await("the dialog", (DIALOG_TIMEOUT_S / 2) * 1000, () -> !stage.isFocused());
-        TestKit.pause(1200);
-        answer.run();
-        try {
-            return future.get(3, TimeUnit.SECONDS);
-        } catch (java.util.concurrent.TimeoutException e) {
-            // The first Enter of a typed path may only accept its completion
-            TestKit.shortcut(KeyCode.ENTER);
-        }
-        try {
-            return future.get(DIALOG_TIMEOUT_S, TimeUnit.SECONDS);
-        } catch (java.util.concurrent.TimeoutException e) {
-            // Close it, so that the next tests can run
-            for (int i = 0; i < 5 && !future.isDone(); i++) {
-                TestKit.shortcut(KeyCode.ESCAPE);
-                TestKit.pause(1000);
-            }
-            throw new AssertionError("the dialog did not close");
-        }
+    private <T> T choose(Supplier<T> chooser, Runnable answer) {
+        TestKit.skip("The file chooser blocks the FX thread until it closes, so the robot cannot answer it: "
+                + "try it with the buttons of the lab");
+        return null;
     }
 
     /**

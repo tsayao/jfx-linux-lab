@@ -1207,25 +1207,6 @@ if [ -n "$JT_MANUAL" ]; then
         printf -- '--upgrade-module-path="%s"\n--add-modules=%s\n--enable-native-access=%s\n' \
             "$JT_SDK/lib" "$modules" "$access" > "$args"
     fi
-    # The GTK 4 glass of jfx-wayland, on the class path, with the internals of
-    # JavaFX it uses, and its pipelines; in GNOME it asks the shell to place its
-    # windows, as the tests of positions need
-    wayland_args=
-    if [ -n "$JT_WAYLAND" ]; then
-        wayland_args="-cp $JT_WAYLAND --enable-native-access=javafx.graphics,ALL-UNNAMED"
-        for e in javafx.base/com.sun.javafx javafx.base/com.sun.javafx.logging \
-                javafx.graphics/com.sun.glass.events javafx.graphics/com.sun.glass.ui \
-                javafx.graphics/com.sun.glass.ui.delegate javafx.graphics/com.sun.javafx.application.preferences \
-                javafx.graphics/com.sun.javafx.geom javafx.graphics/com.sun.javafx.geom.transform \
-                javafx.graphics/com.sun.javafx.sg.prism javafx.graphics/com.sun.javafx.tk \
-                javafx.graphics/com.sun.prism javafx.graphics/com.sun.prism.impl \
-                javafx.graphics/com.sun.prism.impl.ps javafx.graphics/com.sun.prism.paint \
-                javafx.graphics/com.sun.prism.ps javafx.graphics/com.sun.prism.shader; do
-            wayland_args="$wayland_args --add-exports=$e=ALL-UNNAMED"
-        done
-        wayland_args="$wayland_args -Dglass.platform=Gtk4 -Dprism.order=vk,gl,sw"
-        [ "$JT_DESKTOP" = gnome ] && wayland_args="$wayland_args -Dglass.gtk4.testSession=gnome"
-    fi
     # Runs a manual test, a .java or a .jar, with its log, and writes its
     # status. Ended after JT_TIMEOUT, which is no failure of the test. Its
     # user.home is JT_HOME, as for the system tests: the robot keeps its tokens
@@ -1239,7 +1220,7 @@ if [ -n "$JT_MANUAL" ]; then
             *.jar) set -- -jar "$test_file" "$@" ;;
             *) set -- "$test_file" "$@" ;;
         esac
-        set -- "$JAVA_HOME/bin/java" @"$args" $wayland_args ${JT_IME:+-Dtests.ime=$JT_IME} -Duser.home="$JT_HOME" \
+        set -- "$JAVA_HOME/bin/java" @"$args" ${JT_IME:+-Dtests.ime=$JT_IME} -Duser.home="$JT_HOME" \
             $JT_JVM_ARGS "$@"
         [ -n "$JT_TIMEOUT" ] && set -- timeout "$JT_TIMEOUT" "$@"
         { "$@"; status=$?
@@ -1260,7 +1241,7 @@ if [ -n "$JT_MANUAL" ]; then
         failed=0
         for lab in $JT_LABS; do
             name=${lab%%:*}
-            echo "Running the lab $name (${lab#*:}) on $JT_DESKTOP (DISPLAY=$DISPLAY${JT_WAYLAND:+, WAYLAND_DISPLAY=$WAYLAND_DISPLAY with the GTK 4 glass})" \
+            echo "Running the lab $name (${lab#*:}) on $JT_DESKTOP (DISPLAY=$DISPLAY)" \
                 | tee -a "$JT_LOGS/manual.log"
             if ! run_test "${lab#*:}" "$JT_LOGS/lab-$name.log" "$JT_LOGS/lab-$name.status" "$@"; then
                 failed=1
@@ -1271,7 +1252,7 @@ if [ -n "$JT_MANUAL" ]; then
         echo "$failed" > "$JT_LOGS/manual.status"
         exit "$failed"
     fi
-    echo "Running $JT_MANUAL on $JT_DESKTOP (DISPLAY=$DISPLAY${JT_WAYLAND:+, WAYLAND_DISPLAY=$WAYLAND_DISPLAY with the GTK 4 glass}): close it to end the session${JT_TIMEOUT:+, or it ends after $JT_TIMEOUT s}"
+    echo "Running $JT_MANUAL on $JT_DESKTOP (DISPLAY=$DISPLAY): close it to end the session${JT_TIMEOUT:+, or it ends after $JT_TIMEOUT s}"
     run_test "$JT_MANUAL" "$JT_LOGS/manual.log" "$JT_LOGS/manual.status" "$@"
     exit $?
 fi

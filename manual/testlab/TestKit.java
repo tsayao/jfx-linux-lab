@@ -276,8 +276,7 @@ final class TestKit {
 
         /**
          * A test that passes as a manual test, by the events of a touch screen,
-         * and that a run performs with the touch screen of the robot when there
-         * is one (the touch robot of the GTK 4 glass, through libei).
+         * and that a run skips, as the robot has no touch screen.
          */
         Test touch(String name, String description, Step body) {
             return add(new Test(this, name, description, Kind.TOUCH, body));
@@ -530,8 +529,7 @@ final class TestKit {
                 fx(() -> {
                     if (!isVerdict(t.status.get())) {
                         t.set(Status.SKIP, robotInput()
-                                ? "No touch screen for the robot (the GTK 4 glass, libei and the compositor): "
-                                        + "touch it by hand"
+                                ? "No touch screen for the robot: touch it by hand"
                                 : "Not seen yet: " + t.description);
                     }
                 });
@@ -1102,59 +1100,27 @@ final class TestKit {
     }
 
     // ---------------------------------------------------------------------
-    // Touch input, through the touch robot of the GTK 4 glass of jfx-wayland
-
-    private static java.lang.reflect.Method touchMethod(String name, Class<?>... types) {
-        try {
-            return Class.forName("com.sun.glass.ui.gtk4.Gtk4TouchRobot").getMethod(name, types);
-        } catch (ReflectiveOperationException | LinkageError e) {
-            return null;
-        }
-    }
-
-    private static Object invokeTouch(String name, Class<?>[] types, Object... args) {
-        java.lang.reflect.Method m = touchMethod(name, types);
-        if (m == null) {
-            throw new Skipped("This glass has no touch robot");
-        }
-        return fx(() -> {
-            try {
-                return m.invoke(null, args);
-            } catch (java.lang.reflect.InvocationTargetException e) {
-                throw e.getCause() instanceof RuntimeException re ? re : new IllegalStateException(e.getCause());
-            } catch (IllegalAccessException e) {
-                throw new IllegalStateException(e);
-            }
-        });
-    }
-
-    private static Boolean touchAvailable;
+    // Touch input: JavaFX has no touch robot, so the touch tests pass by hand,
+    // by the events of a touch screen
 
     /**
-     * Whether the robot can touch: the glass has a touch robot, and libei and
-     * the compositor support touch screens, which is known at run time.
+     * Whether the robot can touch, which it cannot: the touch tests are
+     * performed by hand.
      */
     static boolean touchAvailable() {
-        if (touchAvailable == null) {
-            try {
-                touchAvailable = Boolean.TRUE.equals(invokeTouch("isAvailable", new Class<?>[0]));
-            } catch (RuntimeException e) {
-                touchAvailable = false;
-            }
-        }
-        return touchAvailable;
+        return false;
     }
 
     static void touchDown(int id, Point2D p) {
-        invokeTouch("down", new Class<?>[] {int.class, double.class, double.class}, id, p.getX(), p.getY());
+        throw new Skipped("No touch robot: touch it by hand");
     }
 
     static void touchMove(int id, Point2D p) {
-        invokeTouch("move", new Class<?>[] {int.class, double.class, double.class}, id, p.getX(), p.getY());
+        throw new Skipped("No touch robot: touch it by hand");
     }
 
     static void touchUp(int id) {
-        invokeTouch("up", new Class<?>[] {int.class}, id);
+        throw new Skipped("No touch robot: touch it by hand");
     }
 
     /**

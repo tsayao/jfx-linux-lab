@@ -251,11 +251,11 @@ show OK, FAIL or SKIP. They need JDK 22 and JavaFX 27 or later.
 | `render`    | shapes, paints, text, images, effects, snapshots and sRGB, and the rendering bugs of the JBS: arcs, culling, SubScene snapshots, emoji, huge glyphs, context menus, transparency |
 | `3d`        | 3D on the screen and in snapshots                                           |
 | `swing`     | SwingNode, JFXPanel and the clipboard between Swing and JavaFX              |
-| `touch`     | touch points and gestures, with the touch robot of the GTK 4 glass, or by hand |
+| `touch`     | touch points and gestures, by hand on a touch screen                       |
 | `ime`       | input methods: composition, commit, cancel, focus changes, popups, table cells, the window of candidates, dead keys, and Chinese (Pinyin), Japanese, Korean and Arabic with IBus or fcitx5 (`--ime`) |
 | `scale`     | the scale of the desktop, and the bugs of the JBS at scales other than 1: sizes, layout snapping, truncated labels, tool bars, @2x images |
 | `crash`     | the bugs of the JBS that crashed JavaFX on Linux, each run in a process of its own, which fails on a fatal error, a signal or a hang |
-| `a11y`      | accessible roles, names and states, and the AT-SPI tree of the GTK 4 glass  |
+| `a11y`      | accessible roles, names and states, for a screen reader                    |
 
 `--tests` takes their names, or `labs` for all of them, instead of patterns of the system
 tests. Each runs its tests and exits, one after the other in the same session, with its log

@@ -112,7 +112,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * A laboratory for accessibility: one control of each accessible role the
- * GTK 4 glass maps to an AT-SPI role, with names, descriptions and role
+ * JavaFX maps to an AT-SPI role, with names, descriptions and role
  * descriptions set where the control has no visible text, controls whose
  * text, value, state and children change on demand, a burst of text changes
  * (after the AccessibilityNotificationTest of OpenJFX), and an inspector that
@@ -173,7 +173,7 @@ public class AccessibilityLab {
     private final Button statusButton = new Button("Status: idle");
     private final ProgressBar progress = new ProgressBar(0);
     private final ListView<String> list = new ListView<>(FXCollections.observableArrayList(
-            "Orca", "Accerciser", "AT-SPI", "GTK 4"));
+            "Orca", "Accerciser", "AT-SPI", "GTK"));
     private final TextField nameField = new TextField();
     private final CheckBox agree = new CheckBox("I agree with the terms");
     private Timeline progressTimeline;
@@ -185,7 +185,7 @@ public class AccessibilityLab {
     private final ToggleButton boldButton = new ToggleButton("Bold");
     private final Label nameLabel = new Label("_Name");
     private final PasswordField password = new PasswordField();
-    private final TextArea bio = new TextArea("JavaFX on GTK 4.\nSecond line of the biography.");
+    private final TextArea bio = new TextArea("JavaFX on Linux.\nSecond line of the biography.");
     private final ComboBox<String> country = new ComboBox<>(FXCollections.observableArrayList(
             "Brazil", "Canada", "Germany", "Japan", "Portugal"));
     private final Spinner<Integer> age = new Spinner<>(0, 120, 30);
@@ -909,12 +909,9 @@ public class AccessibilityLab {
      * or its Atspi bindings are missing.
      */
     private static String atspi(String... args) throws Exception {
-        // JavaFX has accessibility on Windows and macOS: on Linux, only the GTK 4 glass of jfx-wayland
-        // exposes the accessibles of JavaFX to AT-SPI
-        if (!"Gtk4".equalsIgnoreCase(System.getProperty("glass.platform"))) {
-            TestKit.skip("this glass does not expose JavaFX to AT-SPI: the GTK 4 glass of jfx-wayland does "
-                    + "(jfx-linux-lab --wayland)");
-        }
+        // JavaFX has accessibility on Windows and macOS: on Linux, its glass does not expose the
+        // accessibles of JavaFX to AT-SPI
+        TestKit.skip("the glass of JavaFX on Linux does not expose JavaFX to AT-SPI");
         if (script == null) {
             script = Files.createTempFile("jfx-atspi", ".py");
             script.toFile().deleteOnExit();

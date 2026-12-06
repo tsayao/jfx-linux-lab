@@ -109,7 +109,6 @@ public class SwingLab {
     private static final java.awt.Color PANEL = new java.awt.Color(0x3b, 0x82, 0xf6);
 
     final TestKit.Suite suite = new TestKit.Suite("Swing");
-    private boolean backdropSupported;
     private final SwingNode swingNode = new SwingNode();
     private final StackPane swingHolder = new StackPane();
     private final Label status = new Label();
@@ -132,7 +131,6 @@ public class SwingLab {
      */
     Region content(Stage stage) {
         matchSwingScale();
-        backdropSupported = Boolean.getBoolean("glass.gtk4.backdrop.active");
         defineTests();
         suite.setBeforeRun(() -> {
             stage.toFront();

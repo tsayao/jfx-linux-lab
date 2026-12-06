@@ -108,7 +108,6 @@ public class Scene3DLab {
     private static final long MEASURE_MS = 3000;
 
     final TestKit.Suite suite = new TestKit.Suite("3D");
-    private boolean backdropSupported;
     private final StackPane viewport = new StackPane();
     private final Label viewInfo = new Label("No scene yet");
 
@@ -116,7 +115,6 @@ public class Scene3DLab {
      * The lab without its header bar, which the test lab shows in a tab.
      */
     Region content(Stage stage) {
-        backdropSupported = Boolean.getBoolean("glass.gtk4.backdrop.active");
         defineTests();
         suite.setBeforeRun(() -> {
             stage.toFront();

@@ -98,14 +98,6 @@
 #                           GTK_IM_MODULE and XMODIFIERS, for the ime lab and
 #                           the system tests alike; the environments are named
 #                           DISTRO-RELEASE-DESKTOP-ibus or -fcitx5
-#   --wayland=JAR|DIR       run the labs, the test lab or a .java manual test
-#                           with the GTK 4 glass of jfx-wayland (its jar, or its
-#                           project with build/libs/jfx-wayland.jar), on
-#                           Wayland itself instead of Xwayland, with its Vulkan,
-#                           OpenGL or software pipeline: JavaFX on Wayland. It
-#                           needs a Wayland session (gnome or kde), and the
-#                           JavaFX that the plugin was built against; the
-#                           environments are named DISTRO-RELEASE-DESKTOP-gtk4
 #   --skip-webkit           leave out the system tests that need the natives
 #                           of WebKit, for a build without them (without --full)
 #   --test-timeout=TIME     the time after which a system test fails, such as
@@ -257,7 +249,6 @@
 #   ./jfx-linux-lab --distros=arch --desktops=kde --sdk=$HOME/javafx-sdk-25 --jdk-version=25 --manual=Hello.java
 #   ./jfx-linux-lab --distros=fedora:44 --tests=dnd,clipboard --headless
 #   ./jfx-linux-lab --distros=fedora:44,ubuntu:24.04 --tests=ime --ime=none,ibus,fcitx5 --headless
-#   ./jfx-linux-lab --distros=fedora:45 --tests=labs --wayland=$HOME/jfx-wayland --headless
 #   ./jfx-linux-lab --distros=fedora:44 --testlab --headless --jvm-args=-Dtests.labs=robot,windows
 #   ./jfx-linux-lab --distros=fedora:44 --testlab --robot=libei
 #   ./jfx-linux-lab --distros=fedora:44,ubuntu:24.04 --source=$HOME/jfx --full --build-only
@@ -274,7 +265,6 @@ TESTS=
 MANUAL=
 TESTLAB=
 LAB_RUN=
-WAYLAND=
 IMES=
 ROBOT=javafx
 SKIP_WEBKIT=
@@ -339,7 +329,6 @@ while [ $# -gt 0 ]; do
         --tests=*) TESTS=${1#*=} ;;
         --manual=*) MANUAL=${1#*=} ;;
         --testlab) TESTLAB=1 ;;
-        --wayland=*) WAYLAND=${1#*=} ;;
         --ime=*) IMES=${1#*=} ;;
         --robot=*) ROBOT=${1#*=} ;;
         --skip-webkit) SKIP_WEBKIT=1 ;;
@@ -565,8 +554,8 @@ if [ -n "$FULL$BUILD_ONLY" ]; then
 fi
 [ -n "$FULL" ] && [ -n "$SKIP_WEBKIT" ] && fail "--full builds WebKit: leave out --skip-webkit"
 if [ -n "$BUILD_ONLY" ]; then
-    [ -n "$MANUAL$TESTLAB$TESTS$WAYLAND$IMES" ] \
-        && fail "--build-only builds the SDK and runs nothing: leave out --manual, --testlab, --tests, --wayland and --ime"
+    [ -n "$MANUAL$TESTLAB$TESTS$IMES" ] \
+        && fail "--build-only builds the SDK and runs nothing: leave out --manual, --testlab, --tests and --ime"
     [ -n "$PARALLEL" ] && fail "--build-only builds one distribution after the other: leave out --parallel"
 fi
 if [ -n "$SOURCE" ]; then
@@ -595,18 +584,6 @@ if [ -n "$TESTLAB" ]; then
         TIMEOUT=${TIMEOUT:-3600}
         JVM_ARGS="-Dtests.run=true -Dtests.exit=true${JVM_ARGS:+ $JVM_ARGS}"
     fi
-fi
-# The GTK 4 glass of jfx-wayland, its jar or its project, for JavaFX on
-# Wayland itself rather than on Xwayland
-if [ -n "$WAYLAND" ]; then
-    [ -d "$WAYLAND" ] && WAYLAND=$WAYLAND/build/libs/jfx-wayland.jar
-    [ -f "$WAYLAND" ] || fail "No jar of jfx-wayland at $WAYLAND (build it with ./gradlew jar in jfx-wayland)"
-    WAYLAND=$(cd "$(dirname "$WAYLAND")" && pwd)/$(basename "$WAYLAND")
-    [ -n "$MANUAL" ] || fail "--wayland runs the labs (--tests=dnd,...), the test lab or a manual test, not the \
-system tests"
-    case "$MANUAL" in
-        *.jar) fail "--wayland puts the glass on the class path, which java -jar ignores: give a .java source" ;;
-    esac
 fi
 # The manual test, a .java source or a .jar anywhere on the host
 [ -n "$TIMEOUT" ] && [ -z "$MANUAL" ] && fail "--timeout is for a manual test (--manual)"
@@ -690,10 +667,9 @@ ensure_packages() {
         [ -n "$(desktop_unsupported "$DISTRO" "$desktop" "$SESSION" "$RELEASE")" ] && continue
         packages="$packages $(packages_desktop "$DISTRO" "$desktop")"
         packages="$packages $(packages_session "$DISTRO" "$desktop" "$SESSION")"
-        [ -n "$IME" ] && packages="$packages $(packages_ime "$DISTRO" "$IME" "$WAYLAND")"
+        [ -n "$IME" ] && packages="$packages $(packages_ime "$DISTRO" "$IME")"
     done
     [ "$ROBOT" = libei ] && packages="$packages $(packages_libei "$DISTRO")"
-    [ -n "$WAYLAND" ] && packages="$packages $(packages_wayland "$DISTRO")"
     missing=$(in_container sh -c "$(missing_script "$DISTRO")" sh $packages) || return 1
     if [ -n "$missing" ]; then
         echo "Packages missing in $CONTAINER: $missing"
@@ -1081,7 +1057,7 @@ run_manual() {
         JT_WORKSPACE="$WORKSPACE" JT_LOGS="$LOGS/$env" JT_MONITORS="$MONITORS" JT_ENV="$env" \
         JT_HOME="$WORK/home/$HOME_ID" JT_OWNER=$$ JT_HEADLESS="$HEADLESS" \
         JT_MANUAL="$(container_path "$MANUAL")" JT_TIMEOUT="$TIMEOUT" JT_SDK="${SDK:+$(container_path "$SDK")}" JT_JVM_ARGS="$JVM_ARGS" JT_MUTTER_DEBUG="$MUTTER_DEBUG_TOPICS" JT_COMPOSITOR_ENV="$COMPOSITOR_ENV" \
-        JT_LABS="$LAB_RUN" JT_WAYLAND="${WAYLAND:+$(container_path "$WAYLAND")}" JT_IME="$IME" \
+        JT_LABS="$LAB_RUN" JT_IME="$IME" \
         dbus-run-session -- sh "$(container_path "$ROOT/lib/session.sh")" $GRADLE_EXTRA
 }
 
@@ -1104,17 +1080,6 @@ for desktop in $(printf '%s' "$DESKTOPS" | tr ',' ' '); do
     done
 done
 
-# The GTK 4 glass is a Wayland client: it needs a Wayland session
-if [ -n "$WAYLAND" ]; then
-    for unit in $UNITS; do
-        d=${unit%%/*}
-        sess=${unit#*/}
-        sess=${sess%/*}
-        [ "$(session_type "$d" "$sess")" = wayland ] \
-            || fail "--wayland needs a Wayland session, which $d ${sess:-by default} is not (use gnome or kde)"
-    done
-fi
-
 # Sets desktop, SESSION and XORG of an environment of UNITS, and HOME_ID, the
 # name of its home in WORK/home
 set_unit() {
@@ -1135,8 +1100,6 @@ env_base() {
     if [ -n "$SESSION" ]; then
         name=$name-$SESSION
     fi
-    # The GTK 4 glass of jfx-wayland, on Wayland itself
-    [ -n "$WAYLAND" ] && name=$name-gtk4
     # The input method framework
     [ -n "$IME" ] && name=$name-$IME
     echo "$name"

@@ -184,7 +184,6 @@ public class ClipboardLab {
         }
     }
 
-    private boolean backdropSupported;
     private final ObservableList<String> log = FXCollections.observableArrayList();
     private final ListView<String> logView = new ListView<>(log);
     private final VBox viewer = new VBox(8);
@@ -212,7 +211,6 @@ public class ClipboardLab {
      * The lab without its header bar, which the test lab shows in a tab.
      */
     Region content(Stage stage) {
-        backdropSupported = Boolean.getBoolean("glass.gtk4.backdrop.active");
         defineTests();
         suite.setBeforeRun(() -> {
             stage.toFront();
@@ -305,7 +303,7 @@ public class ClipboardLab {
         row = copyRow(grid, row, "Bytes", "application/octet-stream from a ByteBuffer",
                 c -> c.put(CUSTOM_BYTES, ByteBuffer.wrap(new byte[] {'B', 'U', 'F', 0x09, 0x00, (byte) 0xff})));
         row = copyRow(grid, row, "JSON", "application/json",
-                c -> c.put(JSON, "{\"toolkit\": \"JavaFX\", \"glass\": \"GTK 4\", \"planes\": \"😀𝄞\"}"));
+                c -> c.put(JSON, "{\"toolkit\": \"JavaFX\", \"glass\": \"GTK\", \"planes\": \"😀𝄞\"}"));
         row = copyRow(grid, row, "Object", "A Serializable record in a custom format",
                 c -> c.put(CUSTOM_OBJECT, new Sample("sample", new int[] {1, 2, 3}, 0.5)));
         row = copyRow(grid, row, "Everything", "All of the formats at once", this::fillEverything);
@@ -605,11 +603,6 @@ public class ClipboardLab {
         });
         Map<String, String> actual = new TreeMap<>();
         ProcessBuilder builder = new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.INHERIT);
-        if ("Gtk4".equalsIgnoreCase(System.getProperty("glass.platform"))) {
-            // AWT sets GDK_BACKEND=x11 in this process when Swing starts, as in the test
-            // lab, and the GTK 4 glass of the reader needs Wayland
-            builder.environment().put("GDK_BACKEND", "wayland");
-        }
         Process process = builder.start();
         try (BufferedReader in = new BufferedReader(new InputStreamReader(process.getInputStream(),
                 StandardCharsets.UTF_8))) {

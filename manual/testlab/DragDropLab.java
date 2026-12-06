@@ -281,7 +281,6 @@ public class DragDropLab {
         OFFSETS.put("Infinity", Double.POSITIVE_INFINITY);
     }
 
-    private boolean backdropSupported;
     private final ObservableList<String> log = FXCollections.observableArrayList();
     private final ListView<String> logView = new ListView<>(log);
     private final CheckBox logOver = new CheckBox("DRAG_OVER");
@@ -515,7 +514,6 @@ public class DragDropLab {
      */
     Region content(Stage stage) {
         this.stage = stage;
-        backdropSupported = Boolean.getBoolean("glass.gtk4.backdrop.active");
         Tab modes = TestKit.subTab("Transfer modes", column(modesCard()));
         Tab formats = TestKit.subTab("Formats", column(formatsCard()), column(dropCard()));
         Tab colors = TestKit.subTab("Colors", column(colorsCard()));
@@ -2431,13 +2429,7 @@ public class DragDropLab {
     private void defineTests() {
         robot("Copy", "Drags the COPY source to the COPY destination", () -> modes(2, 2, "COPY"));
         robot("Move", "Drags the MOVE source to the MOVE destination", () -> modes(3, 3, "MOVE"));
-        robot("Link", "Drags the LINK source to the LINK destination", () -> {
-            if ("Gtk4".equalsIgnoreCase(System.getProperty("glass.platform"))) {
-                // Wayland drags copy, move or ask; GTK offers LINK as COPY
-                TestKit.skip("Wayland has no link action for drag and drop");
-            }
-            return modes(4, 4, "LINK");
-        });
+        robot("Link", "Drags the LINK source to the LINK destination", () -> modes(4, 4, "LINK"));
         robot("Incompatible modes", "Drags the COPY source to the MOVE destination, which must reject it",
                 () -> modes(2, 3, null));
         robot("Ctrl chooses COPY", "Drags ANY to ANY holding Ctrl", () -> modes(0, 0, "COPY", KeyCode.CONTROL));
@@ -2856,17 +2848,9 @@ public class DragDropLab {
         defineWindowTests();
     }
 
-    private static boolean gtk4() {
-        return "Gtk4".equalsIgnoreCase(System.getProperty("glass.platform"));
-    }
-
     private void defineModeTests() {
-        robot("Ctrl+Shift chooses LINK", "Drags ANY to ANY holding Ctrl and Shift", () -> {
-            if (gtk4()) {
-                TestKit.skip("Wayland has no link action for drag and drop");
-            }
-            return modes(0, 0, "LINK", KeyCode.CONTROL, KeyCode.SHIFT);
-        });
+        robot("Ctrl+Shift chooses LINK", "Drags ANY to ANY holding Ctrl and Shift",
+                () -> modes(0, 0, "LINK", KeyCode.CONTROL, KeyCode.SHIFT));
         robot("Shift pressed during the drag", "JDK-8273379: drags ANY to ANY, and presses Shift while hovering "
                 + "the destination: the action must turn to MOVE", () -> {
             Label done = sourceResults.getFirst();
@@ -2923,7 +2907,6 @@ public class DragDropLab {
         });
         robot("Every pair of modes", "Drags each of the five sources to each of the five destinations: a drop "
                 + "must happen exactly when they share a mode, with a mode of both", () -> {
-            List<String> skipped = new ArrayList<>();
             StringBuilder defaults = new StringBuilder();
             int dropped = 0, rejected = 0;
             for (int s = 0; s < MODE_SETS.length; s++) {
@@ -2932,10 +2915,6 @@ public class DragDropLab {
                     both.addAll(Set.of(MODE_SETS[s]));
                     both.retainAll(Set.of(MODE_SETS[t]));
                     String pair = modesText(MODE_SETS[s]) + " to " + modesText(MODE_SETS[t]);
-                    if (gtk4() && both.equals(Set.of(TransferMode.LINK))) {
-                        skipped.add(pair);
-                        continue;
-                    }
                     Label done = sourceResults.get(s);
                     Label proposed = targetResults.get(t);
                     fx(() -> done.setText(""));
@@ -2963,8 +2942,7 @@ public class DragDropLab {
                     }
                 }
             }
-            return dropped + " drops, " + rejected + " rejected" + (skipped.isEmpty() ? "" : ", " + skipped.size()
-                    + " LINK pairs skipped") + "; without modifiers: " + defaults;
+            return dropped + " drops, " + rejected + " rejected; without modifiers: " + defaults;
         });
     }
 

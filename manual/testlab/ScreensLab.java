@@ -497,9 +497,9 @@ public class ScreensLab {
     }
 
     /**
-     * Waits for a window to have the output scale of a screen, which the GTK 4
-     * glass takes from the surface the compositor placed, for 300 ms in a row:
-     * a window gets the scale of the screen at its requested position first.
+     * Waits for a window to have the output scale of a screen, for 300 ms in a
+     * row: a window gets the scale of the screen at its requested position
+     * first, and the one of the screen the compositor placed it on later.
      */
     private static void awaitScale(Window w, Screen screen) {
         double expected = screen.getOutputScaleX();

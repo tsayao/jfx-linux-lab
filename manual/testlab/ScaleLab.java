@@ -360,10 +360,7 @@ public class ScaleLab {
         String session = String.valueOf(System.getenv("JT_SESSION"));
         double expected;
         String why;
-        if ("Gtk4".equalsIgnoreCase(System.getProperty("glass.platform"))) {
-            expected = scales[0];
-            why = "the scale of the first monitor, on Wayland";
-        } else if (session.equals("wayland") && desktop.equals("kde")) {
+        if (session.equals("wayland") && desktop.equals("kde")) {
             boolean system = "system".equals(System.getenv("JT_XWAYLAND_SCALE"));
             expected = system ? 1 : max;
             why = system ? "1, as KWin scales the X11 windows" : "the largest scale, Xft.dpi of KWin";

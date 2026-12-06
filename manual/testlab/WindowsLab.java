@@ -130,7 +130,6 @@ public class WindowsLab {
             .filter(s -> s != StageStyle.UNIFIED).toList();
 
     final TestKit.Suite suite = new TestKit.Suite("Windows");
-    private boolean backdropSupported;
     private Stage stage;
     private final ObservableList<String> log = FXCollections.observableArrayList();
     private final ListView<String> logView = new ListView<>(log);
@@ -202,7 +201,6 @@ public class WindowsLab {
      */
     Region content(Stage stage) {
         this.stage = stage;
-        backdropSupported = Boolean.getBoolean("glass.gtk4.backdrop.active");
         defineTests();
         suite.setBeforeRun(() -> {
             stage.toFront();
@@ -1030,22 +1028,9 @@ public class WindowsLab {
         double sw = fx(() -> p.stage.getWidth()), sh = fx(() -> p.stage.getHeight());
         check(sw >= W - TOLERANCE && sh >= H - TOLERANCE, String.format(Locale.ROOT,
                 "the window is %.0f × %.0f, smaller than its scene", sw, sh));
-        String extra = "";
-        if (style == StageStyle.TRANSPARENT && "Gtk4".equalsIgnoreCase(System.getProperty("glass.platform"))) {
-            // The robot of the GTK 4 glass reads the frames of the windows, with their alpha
-            TestKit.pause(300);
-            Color corner = fx(() -> {
-                Bounds b = TestKit.screenBounds(p.root);
-                return TestKit.robot().getPixelColor(b.getMinX() + 2, b.getMinY() + 2);
-            });
-            Color body = fx(() -> TestKit.robot().getPixelColor(TestKit.center(p.root).add(0, -60)));
-            check(corner.getOpacity() < 0.1, "the transparent corner has opacity " + corner.getOpacity());
-            check(body.getOpacity() > 0.9, "the body has opacity " + body.getOpacity());
-            extra = ", transparent corners";
-        }
         fx(() -> p.stage.hide());
         await("the window hidden", () -> !p.stage.isShowing());
-        return String.format(Locale.ROOT, "scene %.0f × %.0f, window %.0f × %.0f%s", W, H, sw, sh, extra);
+        return String.format(Locale.ROOT, "scene %.0f × %.0f, window %.0f × %.0f", W, H, sw, sh);
     }
 
     private String maximizeTest(boolean before) {

@@ -226,7 +226,6 @@ public class RenderLab {
     private final Region fill = new Region();
     private final Random random = new Random(7);
     private Tab building;
-    private boolean backdrop;
     private Stage commandStage;
     private Image texture;
     private Image photo;
@@ -238,7 +237,6 @@ public class RenderLab {
      */
     Region content(Stage stage) {
         commandStage = stage;
-        backdrop = Boolean.getBoolean("glass.gtk4.backdrop.active");
         texture = checker(64, Color.web("#f472b6"), Color.web("#1e293b"));
         photo = synthetic(256, 256);
 
@@ -1719,7 +1717,7 @@ public class RenderLab {
     }
 
     private String emojiTitleTest() {
-        if ("Gtk4".equalsIgnoreCase(System.getProperty("glass.platform")) || System.getenv("DISPLAY") == null) {
+        if (System.getenv("DISPLAY") == null) {
             TestKit.skip("the title is read with xprop, from X11");
         }
         String token = String.valueOf(System.nanoTime());
