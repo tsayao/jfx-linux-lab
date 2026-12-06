@@ -16,26 +16,19 @@ With the OpenJFX sources in `~/jfx`, and `toolbox`, `podman` and `rsync` on the 
 (see [Requirements](#requirements)):
 
 ```sh
-# Build OpenJFX from your sources, on the distribution of the host
-./jfx-linux-lab --source=$HOME/jfx --build-only
+# Build the SDK on Ubuntu 22.04
+./jfx-linux-lab --distros=ubuntu:22.04 --source=$HOME/jfx --build-only
 
 # Run some system tests with that build, with no window on your desktop
-./jfx-linux-lab --headless --tests='test.robot.javafx.stage.*'
+./jfx-linux-lab --distros=ubuntu:22.04 --headless --tests='test.robot.javafx.stage.*'
 
 # Run all the system tests (about an hour)
-./jfx-linux-lab --headless
-
-# After changing the sources: copy, build and test them again
-./jfx-linux-lab --source=$HOME/jfx --headless --tests='test.robot.javafx.stage.*'
+./jfx-linux-lab --distros=ubuntu:22.04 --headless
 ```
 
-The first run asks before it creates the container and installs what it needs. Each
-run writes its results in `results/`: open `reports/index.html` of the run (see
-[Results](#results)).
-
-From there, add one option at a time: another distribution and desktop, several of them,
-a session, a manual test, a lab. The sections below go from the simplest to the most
-specific.
+The first run asks before it creates the container and installs what it needs. The SDK
+is in `~/.cache/jfx-linux-lab/workspace/ubuntu-22.04/build/sdk`, and each run writes its
+results in `results/` (see [Results](#results)).
 
 ## Requirements
 
@@ -99,12 +92,56 @@ podman rm -f jfx-linux-lab-ubuntu-24.04   # remove one (its workspaces stay in ~
 
 ### Building
 
+Start with the SDK of one distribution: `--build-only` builds it, with no desktop,
+session or test, and no packages but those of the build. The SDK is in
+`~/.cache/jfx-linux-lab/workspace/DISTRO-RELEASE/build/sdk`.
+
+```sh
+# The SDK on Ubuntu 24.04, in ~/.cache/jfx-linux-lab/workspace/ubuntu-24.04/build/sdk
+./jfx-linux-lab --distros=ubuntu:24.04 --source=$HOME/jfx --build-only
+
+# The same on two distributions, creating the containers without asking
+./jfx-linux-lab --distros=fedora:44,ubuntu:24.04 --source=$HOME/jfx --build-only --yes
+```
+
+#### With media and WebKit
+
+By default the natives of media and WebKit are not built, and the tests of WebKit need
+`--skip-webkit`. `--full` builds the whole of JavaFX (`-PCOMPILE_MEDIA=true
+-PCOMPILE_WEBKIT=true`), and installs in the container what it needs: CMake, Ninja, Perl,
+Python, Ruby, gperf, bison and flex for WebKit, and ALSA and the FFmpeg of the
+distribution for media. RHEL has no FFmpeg: there the build makes stubs of it
+(`-PBUILD_LIBAV_STUBS=true`), and Ninja and gperf come from CodeReady Builder, which
+jfx-linux-lab enables. WebKit takes an hour or more the first time.
+
+```sh
+# The whole SDK, with media and WebKit, on Ubuntu 24.04
+./jfx-linux-lab --distros=ubuntu:24.04 --source=$HOME/jfx --full --build-only
+
+# Then the tests of WebKit with that build
+./jfx-linux-lab --distros=ubuntu:24.04 --headless --tests='test.javafx.scene.web.*'
+
+# Build and test at once
+./jfx-linux-lab --distros=ubuntu:24.04 --source=$HOME/jfx --full --headless
+```
+
+Each compiler job of WebKit takes up to 3 GB. With `--full`, the jobs at a time are the
+memory available divided by 3 GB (and by the builds of `--parallel`), up to the number of
+CPUs; `--jobs=N` sets them, also without `--full`:
+
+```sh
+./jfx-linux-lab --distros=ubuntu:20.04 --source=$HOME/jfx --full --build-only --jobs=6
+```
+
+A workspace built with `--full` stays whole: the next runs, and `--source` without
+`--full`, keep building and testing it with media and WebKit. `--clean` without `--full`
+builds it without them again.
+
+#### More build options
+
 ```sh
 # Build and run all the system tests, on the distribution of the host, with GNOME
 ./jfx-linux-lab --source=$HOME/jfx
-
-# Only build, with no desktop and no test
-./jfx-linux-lab --source=$HOME/jfx --build-only
 
 # Rebuild the workspace as it is, without copying the sources
 ./jfx-linux-lab --build --no-sync
@@ -118,9 +155,6 @@ podman rm -f jfx-linux-lab-ubuntu-24.04   # remove one (its workspaces stay in ~
 # A JDK of the host, for all the distributions
 ./jfx-linux-lab --source=$HOME/jfx --jdk=$HOME/jdks/jdk-26
 ```
-
-`--build-only` builds the SDK with no desktop, session or test, and no packages but those
-of the build. The SDK is in `~/.cache/jfx-linux-lab/workspace/DISTRO-RELEASE/build/sdk`.
 
 ### Running the system tests
 
@@ -200,39 +234,6 @@ close its window, or after `--timeout` seconds (30 by default with `--headless`)
 # How KWin scales X11 windows, such as JavaFX ones: apps (the default) or system
 ./jfx-linux-lab --desktops=kde --headless --monitors=1440p@1.25,1440p@1 --xwayland-scale=system --manual=Hello.java
 ```
-
-### The whole build: media and WebKit
-
-By default the natives of media and WebKit are not built, and the tests of WebKit need
-`--skip-webkit`. `--full` builds the whole of JavaFX (`-PCOMPILE_MEDIA=true
--PCOMPILE_WEBKIT=true`), and installs in the container what it needs: CMake, Ninja, Perl,
-Python, Ruby, gperf, bison and flex for WebKit, and ALSA and the FFmpeg of the
-distribution for media. RHEL has no FFmpeg: there the build makes stubs of it
-(`-PBUILD_LIBAV_STUBS=true`), and Ninja and gperf come from CodeReady Builder, which
-jfx-linux-lab enables. WebKit takes an hour or more the first time.
-
-```sh
-# The whole SDK, on two distributions, and nothing else
-./jfx-linux-lab --distros=fedora:44,ubuntu:24.04 --source=$HOME/jfx --full --build-only --yes
-
-# Then the tests of WebKit with that build
-./jfx-linux-lab --distros=fedora:44 --headless --tests='test.javafx.scene.web.*'
-
-# Build and test at once
-./jfx-linux-lab --distros=fedora:44 --source=$HOME/jfx --full --headless
-```
-
-Each compiler job of WebKit takes up to 3 GB. With `--full`, the jobs at a time are the
-memory available divided by 3 GB (and by the builds of `--parallel`), up to the number of
-CPUs; `--jobs=N` sets them, also without `--full`:
-
-```sh
-./jfx-linux-lab --distros=ubuntu:20.04 --source=$HOME/jfx --full --build-only --jobs=6
-```
-
-A workspace built with `--full` stays whole: the next runs, and `--source` without
-`--full`, keep building and testing it with media and WebKit. `--clean` without `--full`
-builds it without them again.
 
 ### Labs
 
