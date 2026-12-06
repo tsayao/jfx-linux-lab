@@ -2,7 +2,7 @@
 
 > [!WARNING]
 > This project was generated with AI. Its code and documentation were written
-> by an AI assistant: review them before you rely on them, and expect mistakes.
+> by an AI assistant.
 
 A tool for building and testing JavaFX (OpenJFX) on many Linux environments from
 one machine. It builds OpenJFX from your sources, and runs the system tests, or a
