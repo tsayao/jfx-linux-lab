@@ -90,18 +90,18 @@ import java.util.function.Supplier;
  * capture of its own window, checking each step against the events the scene
  * receives.
  * <p>
- * The robot goes through the portals of the nested desktop of jfx-tester, or
+ * The robot goes through the portals of the nested desktop of jfx-linux-lab, or
  * XTest on X11, which leaves the desktop of the host alone:
- * <pre>./jfx-tester --desktops=gnome --headless --manual=manual/testlab/TestLab.java --timeout=3600 --jvm-args="-Dtests.labs=robot"</pre>
+ * <pre>./jfx-linux-lab --desktops=gnome --headless --manual=manual/testlab/TestLab.java --timeout=3600 --jvm-args="-Dtests.labs=robot"</pre>
  * -Dtests.robot=false skips the input tests. The tests are those of TestKit,
- * and run at startup with -Dtests.run=true (in --jvm-args of jfx-tester).
+ * and run at startup with -Dtests.run=true (in --jvm-args of jfx-linux-lab).
  */
 public class RobotLab {
 
     /**
      * Runs this lab as an application of its own, with its tests:
      * <pre>java RobotLab.java</pre>
-     * or {@code ./jfx-tester --tests=robot}.
+     * or {@code ./jfx-linux-lab --tests=robot}.
      */
     public static void main(String[] args) {
         TestLab.launchLab("robot", args);

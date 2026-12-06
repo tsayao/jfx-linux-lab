@@ -93,8 +93,8 @@ import java.util.function.Supplier;
  * and then leave it. Some of these bugs are intermittent: those tests run
  * several times and report how many failed (-Dtests.repeat=N, 5 by default).
  * <pre>
- * ./jfx-tester --distros=ubuntu:24.04 --desktops=gnome --manual=manual/JDK8354943Test.java
- * ./jfx-tester --distros=ubuntu:24.04 --desktops=gnome --monitors=1920x1080,1280x720 --headless \
+ * ./jfx-linux-lab --distros=ubuntu:24.04 --desktops=gnome --manual=manual/JDK8354943Test.java
+ * ./jfx-linux-lab --distros=ubuntu:24.04 --desktops=gnome --monitors=1920x1080,1280x720 --headless \
  *     --manual=manual/JDK8354943Test.java --timeout=900 --jvm-args="-Dtests.run=true -Dtests.exit=true"
  * </pre>
  * With -Dtests.run=true the tests run at startup, and with -Dtests.exit=true the
@@ -116,7 +116,7 @@ public class JDK8354943Test extends Application {
     private static final double BOUNDS_DELTA = 50;
     private static final double ROOT_SIZE = 360;
     /**
-     * The environments of jfx-tester of the reports of the bugs, or the nearest ones: a report without a kind of
+     * The environments of jfx-linux-lab of the reports of the bugs, or the nearest ones: a report without a kind of
      * session runs on both.
      */
     private static final String GNOME_WAYLAND = "--distros=ubuntu:24.04 --desktops=gnome --session=wayland";
@@ -127,7 +127,7 @@ public class JDK8354943Test extends Application {
     private static final String SMALLER_SECOND_MONITOR = "--monitors=1920x1080,1280x720";
 
     public static void main(String[] args) {
-        // The robot keeps its token in user.home: the one of the session of jfx-tester, as the system tests
+        // The robot keeps its token in user.home: the one of the session of jfx-linux-lab, as the system tests
         String home = System.getenv("JT_HOME");
         if (home != null) {
             System.setProperty("user.home", home);
@@ -184,7 +184,7 @@ public class JDK8354943Test extends Application {
 
         /** The command that runs the tests of the bug in an environment, repeated for the intermittent ones. */
         Bug on(String environment, int repeat) {
-            commands.add("./jfx-tester " + environment + " --manual=manual/JDK8354943Test.java --jvm-args=\""
+            commands.add("./jfx-linux-lab " + environment + " --manual=manual/JDK8354943Test.java --jvm-args=\""
                     + "-Dtests.run=true -Dtests.bugs=" + id + (repeat > 0 ? " -Dtests.repeat=" + repeat : "") + "\"");
             return this;
         }
@@ -646,7 +646,7 @@ public class JDK8354943Test extends Application {
             throw new Skip("It needs a second monitor smaller than the first (--monitors=1920x1080,1280x720), "
                     + "they are " + bounds(firstScreen) + " and " + bounds(secondScreen));
         }
-        Path state = Files.createTempFile("jfx-tester-window", ".state");
+        Path state = Files.createTempFile("jfx-linux-lab-window", ".state");
         try {
             String property = "-Dtests.state=" + state;
             inNewProcess("maximize", property);
@@ -680,7 +680,7 @@ public class JDK8354943Test extends Application {
         command.add("-Dtests.process=" + name);
         command.addAll(List.of(properties));
         command.addAll(List.of(self.arguments().orElseThrow()));
-        Path output = Files.createTempFile("jfx-tester-process", ".out");
+        Path output = Files.createTempFile("jfx-linux-lab-process", ".out");
         try {
             Process process = new ProcessBuilder(command).redirectOutput(output.toFile())
                     .redirectError(ProcessBuilder.Redirect.DISCARD).start();

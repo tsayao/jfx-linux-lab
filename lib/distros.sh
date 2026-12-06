@@ -21,7 +21,7 @@
 
 # The distributions that toolbox can create containers of, and the packages
 # that building JavaFX and running the system tests in a nested GNOME, KDE or
-# Cinnamon need in each. Sourced by jfx-tester.
+# Cinnamon need in each. Sourced by jfx-linux-lab.
 #
 # Linux Mint is a container of the Ubuntu it is based on, with the repository
 # of Mint, as toolbox has no Mint: it takes the packages of Ubuntu, and those
@@ -125,6 +125,72 @@ packages_build() {
             echo "gcc make pkgconf gtk3 libxtst libxxf86vm mesa pango freetype2" ;;
     esac
 }
+
+# What the whole build needs besides (--full): media, whose GStreamer takes
+# ALSA and GLib, and whose plugin of libav the libavcodec, libavformat and
+# libswscale of the system (RHEL has no FFmpeg: its build makes stubs of them,
+# -PBUILD_LIBAV_STUBS=true), and WebKit, which CMake and Ninja build with Perl,
+# Python, Ruby, gperf, bison and flex. ICU, libxml2, libxslt and SQLite come
+# with the sources of WebKit
+packages_full() {
+    case "$(family "$1")" in
+        fedora)
+            echo "cmake ninja-build perl ruby python3 gperf bison flex alsa-lib-devel glib2-devel" \
+                "libavcodec-free-devel libavformat-free-devel libswscale-free-devel" ;;
+        rhel)
+            echo "cmake ninja-build perl ruby python3 gperf bison flex alsa-lib-devel glib2-devel" ;;
+        ubuntu)
+            echo "cmake ninja-build perl ruby python3 gperf bison flex libasound2-dev libglib2.0-dev" \
+                "libavcodec-dev libavformat-dev libswscale-dev" ;;
+        arch)
+            echo "cmake ninja perl ruby python gperf bison flex alsa-lib glib2 ffmpeg" ;;
+    esac
+}
+
+# The Gradle properties of the whole build (--full) on a distribution
+gradle_full() {
+    printf '%s' "-PCOMPILE_MEDIA=true -PCOMPILE_WEBKIT=true"
+    [ "$(family "$1")" = rhel ] && printf ' %s' -PBUILD_LIBAV_STUBS=true
+    echo
+}
+
+# WebKit takes GCC 12 and CMake 3.20 or later, which Ubuntu 20.04 and 22.04
+# (and Mint 20 and 21) do not have: a script, run in the container, that
+# installs GCC 13 from the toolchain PPA of Ubuntu and makes it the gcc, g++,
+# cc and c++ of /usr/local/bin, which come first in the PATH, and CMake 3 from
+# PyPI, in /usr/local too. The gcc of the distribution stays as it is
+UBUNTU_FULL_TOOLCHAIN='export DEBIAN_FRONTEND=noninteractive
+install() { sudo -E apt-get install -y --no-install-recommends "$@"; }
+gcc_major=$(gcc -dumpversion 2>/dev/null | cut -d. -f1)
+cmake_version=$(cmake --version 2>/dev/null | sed -n "s/^cmake version \([0-9]*\.[0-9]*\).*/\1/p")
+case "$cmake_version" in 3.[2-9][0-9]|[4-9].*) cmake_ok=1 ;; *) cmake_ok= ;; esac
+# check: whether they are there already
+if [ "$1" = check ]; then
+    [ "${gcc_major:-0}" -ge 12 ] && [ -n "$cmake_ok" ]
+    exit
+fi
+if [ "${gcc_major:-0}" -lt 12 ]; then
+    echo "Installing GCC 13 from ppa:ubuntu-toolchain-r/test, for WebKit (GCC $gcc_major)"
+    if ! grep -qrs ubuntu-toolchain-r /etc/apt/sources.list.d; then
+        install software-properties-common gpg-agent &&
+        sudo -E add-apt-repository -y ppa:ubuntu-toolchain-r/test || exit 1
+    fi
+    sudo -E apt-get update > /dev/null && install gcc-13 g++-13 || exit 1
+    for t in gcc:gcc-13 cc:gcc-13 g++:g++-13 c++:g++-13; do
+        sudo ln -sf "/usr/bin/${t#*:}" "/usr/local/bin/${t%%:*}" || exit 1
+    done
+fi
+if [ -z "$cmake_ok" ]; then
+    echo "Installing CMake 3 from PyPI, for WebKit (CMake ${cmake_version:-none})"
+    install python3-pip && sudo -H python3 -m pip install --quiet "cmake>=3.20,<4" || exit 1
+fi'
+
+# RHEL has Ninja and gperf in CodeReady Builder: a script, run in the container
+# with the release, that enables it
+RHEL_CRB_SETUP='repo="codeready-builder-for-rhel-${1%%.*}-$(uname -m)-rpms"
+dnf repolist --enabled 2>/dev/null | grep -q "^$repo" && exit 0
+sudo dnf config-manager --set-enabled "$repo" 2>/dev/null ||
+    sudo subscription-manager repos --enable "$repo"'
 
 # What the tests need to run: the private session bus, Xwayland (the glass of
 # GTK 3 is an X11 client), the GL drivers, fonts and gdbus

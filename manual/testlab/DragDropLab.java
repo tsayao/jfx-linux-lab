@@ -168,7 +168,7 @@ public class DragDropLab {
     /**
      * Runs this lab as an application of its own, with its tests:
      * <pre>java DragDropLab.java</pre>
-     * or {@code ./jfx-tester --tests=dnd}.
+     * or {@code ./jfx-linux-lab --tests=dnd}.
      */
     public static void main(String[] args) {
         TestLab.launchLab("dnd", args);

@@ -97,14 +97,14 @@ import java.util.function.Supplier;
  * The tests place their windows at given positions, which the glass of GTK 3
  * can do on X11 and Xwayland; where the compositor places them, the robot
  * finds them:
- * <pre>./jfx-tester --desktops=gnome --headless --manual=manual/testlab/TestLab.java --timeout=3600 --jvm-args="-Dtests.labs=windows"</pre>
+ * <pre>./jfx-linux-lab --desktops=gnome --headless --manual=manual/testlab/TestLab.java --timeout=3600 --jvm-args="-Dtests.labs=windows"</pre>
  */
 public class WindowsLab {
 
     /**
      * Runs this lab as an application of its own, with its tests:
      * <pre>java WindowsLab.java</pre>
-     * or {@code ./jfx-tester --tests=windows}.
+     * or {@code ./jfx-linux-lab --tests=windows}.
      */
     public static void main(String[] args) {
         TestLab.launchLab("windows", args);

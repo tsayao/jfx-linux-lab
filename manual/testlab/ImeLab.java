@@ -80,9 +80,9 @@ import java.util.concurrent.TimeUnit;
  * <li>without an input method framework, the input method of GTK itself,
  *     whose Unicode entry (Ctrl+Shift+U, hexadecimal digits, Space) composes
  *     and commits é without a dictionary;</li>
- * <li>IBus (jfx-tester --ime=ibus, GTK_IM_MODULE=ibus), with the same Unicode
+ * <li>IBus (jfx-linux-lab --ime=ibus, GTK_IM_MODULE=ibus), with the same Unicode
  *     entry in its engine of the US layout;</li>
- * <li>fcitx5 (jfx-tester --ime=fcitx5, GTK_IM_MODULE=fcitx), with Hangul, of
+ * <li>fcitx5 (jfx-linux-lab --ime=fcitx5, GTK_IM_MODULE=fcitx), with Hangul, of
  *     fcitx5-hangul, which composes the same way every time.</li>
  * </ul>
  * With IBus and fcitx5, it also types Chinese with Pinyin (nihao: 你好, with
@@ -100,7 +100,7 @@ public class ImeLab {
     /**
      * Runs this lab as an application of its own, with its tests:
      * <pre>java ImeLab.java</pre>
-     * or {@code ./jfx-tester --tests=ime --ime=ibus,fcitx5}.
+     * or {@code ./jfx-linux-lab --tests=ime --ime=ibus,fcitx5}.
      */
     public static void main(String[] args) {
         TestLab.launchLab("ime", args);
@@ -886,7 +886,7 @@ public class ImeLab {
      */
     private String selectLanguage(Language l) {
         if (framework.equals("none")) {
-            TestKit.skip("no input method framework (jfx-tester --ime=ibus or --ime=fcitx5)");
+            TestKit.skip("no input method framework (jfx-linux-lab --ime=ibus or --ime=fcitx5)");
         }
         List<String> tried = new ArrayList<>();
         for (String e : l.engines()) {

@@ -87,7 +87,7 @@ public class Scene3DLab {
     /**
      * Runs this lab as an application of its own, with its tests:
      * <pre>java Scene3DLab.java</pre>
-     * or {@code ./jfx-tester --tests=3d}.
+     * or {@code ./jfx-linux-lab --tests=3d}.
      */
     public static void main(String[] args) {
         TestLab.launchLab("3d", args);

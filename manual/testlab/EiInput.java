@@ -503,7 +503,7 @@ final class EiInput {
      * The RemoteDesktop interface of the portal, through GIO: a persistent
      * session with a keyboard and a pointer, whose restore
      * token asks for the permission once. Its file goes with the tokens of the
-     * robot, which jfx-tester drops when the kind of session changes.
+     * robot, which jfx-linux-lab drops when the kind of session changes.
      */
     private static final class Portal {
         private static final ValueLayout P = ValueLayout.ADDRESS;

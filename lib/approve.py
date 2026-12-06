@@ -76,7 +76,7 @@ class FakeKeyboard:
             raise RuntimeError("no keyboard in the fake input of KWin")
         self.request(self.REGISTRY, 0, struct.pack("I", global_name) + self.string("org_kde_kwin_fake_input")
                      + struct.pack("II", 4, self.FAKE_INPUT))
-        self.request(self.FAKE_INPUT, 0, self.string("jfx-tester") + self.string("portal dialogs"))
+        self.request(self.FAKE_INPUT, 0, self.string("jfx-linux-lab") + self.string("portal dialogs"))
 
     def find_global(self, interface):
         found, version, data = None, 0, b""

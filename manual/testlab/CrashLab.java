@@ -110,7 +110,7 @@ public class CrashLab {
     /**
      * Runs this lab as an application of its own, with its tests:
      * <pre>java CrashLab.java</pre>
-     * or {@code ./jfx-tester --tests=crash}.
+     * or {@code ./jfx-linux-lab --tests=crash}.
      */
     public static void main(String[] args) {
         TestLab.launchLab("crash", args);

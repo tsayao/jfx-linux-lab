@@ -114,7 +114,7 @@ public class StageLab {
     /**
      * Runs this lab as an application of its own, with its tests:
      * <pre>java StageLab.java</pre>
-     * or {@code ./jfx-tester --tests=stage}.
+     * or {@code ./jfx-linux-lab --tests=stage}.
      */
     public static void main(String[] args) {
         TestLab.launchLab("stage", args);

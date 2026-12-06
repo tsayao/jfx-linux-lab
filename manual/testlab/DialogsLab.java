@@ -92,7 +92,7 @@ public class DialogsLab {
     /**
      * Runs this lab as an application of its own, with its tests:
      * <pre>java DialogsLab.java</pre>
-     * or {@code ./jfx-tester --tests=dialogs}.
+     * or {@code ./jfx-linux-lab --tests=dialogs}.
      */
     public static void main(String[] args) {
         TestLab.launchLab("dialogs", args);

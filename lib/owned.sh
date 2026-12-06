@@ -20,15 +20,43 @@
 #
 
 # Runs a command in its own process group, which ends when the process given
-# ends: jfx-tester runs the build in the container with it, as a signal to
-# jfx-tester does not reach the container.
+# ends: jfx-linux-lab runs the build in the container with it, as a signal to
+# jfx-linux-lab does not reach the container. The processes below the command
+# that leave its group end with it too, such as the daemon of Gradle, which
+# has a session of its own and would otherwise go on building WebKit: they are
+# taken each second, as they may be left without their parent at the end.
 #
 # Usage: sh owned.sh OWNER COMMAND [ARGUMENTS...]
+
+# The processes below the one given, from /proc
+descendants() {
+    cat /proc/[0-9]*/stat 2>/dev/null | awk -v root="$1" '{
+        rest = $0
+        sub(/^.*\) /, "", rest)
+        split(rest, field, " ")
+        parent[$1] = field[2]
+    }
+    END {
+        found[root] = 1
+        do {
+            more = 0
+            for (pid in parent) {
+                if (!(pid in found) && (parent[pid] in found)) { found[pid] = 1; more = 1 }
+            }
+        } while (more)
+        for (pid in found) if (pid != root) print pid
+    }'
+}
 
 owner=$1
 shift
 setsid "$@" &
 child=$!
-(while kill -0 "$owner" 2>/dev/null && kill -0 "$child" 2>/dev/null; do sleep 1; done
- kill -TERM -- "-$child") > /dev/null 2>&1 &
+(below=
+ while kill -0 "$owner" 2>/dev/null && kill -0 "$child" 2>/dev/null; do
+     below=$(descendants "$child")
+     sleep 1
+ done
+ kill -TERM -- "-$child"
+ kill -TERM $below $(descendants "$child")) > /dev/null 2>&1 &
 wait "$child"

@@ -72,7 +72,7 @@ import java.util.function.Supplier;
  * <ul>
  * <li>automatic tests, which the lab can check alone;</li>
  * <li>robot tests, which need robot input. In the nested desktops of
- *     jfx-tester, the robot goes through the portals of the compositor, whose
+ *     jfx-linux-lab, the robot goes through the portals of the compositor, whose
  *     dialog lib/approve.py answers, or through XTest on X11.
  *     They are skipped with -Dtests.robot=false, or when the desktop has no
  *     robot input (no portal, or the permission was refused);</li>
@@ -653,9 +653,9 @@ final class TestKit {
     }
 
     // ---------------------------------------------------------------------
-    // The progress of a run, for the bars of jfx-tester
+    // The progress of a run, for the bars of jfx-linux-lab
 
-    // The environment of jfx-tester, which shows a bar for it from the
+    // The environment of jfx-linux-lab, which shows a bar for it from the
     // PROGRESS lines, in the format of its system tests
     private static final String PROGRESS_ENV = System.getenv("JT_ENV");
     private static boolean inRun;
@@ -689,7 +689,7 @@ final class TestKit {
     }
 
     /**
-     * A line that tells jfx-tester what the lab does when no run goes on.
+     * A line that tells jfx-linux-lab what the lab does when no run goes on.
      */
     static void idle(String what) {
         if (PROGRESS_ENV != null) {
@@ -878,7 +878,7 @@ final class TestKit {
 
     /**
      * Ends a run whose FX thread is blocked, such as in a native call: no test
-     * can go on, and it would only end with the timeout of jfx-tester, which
+     * can go on, and it would only end with the timeout of jfx-linux-lab, which
      * is no failure.
      */
     private static void startWatchdog() {

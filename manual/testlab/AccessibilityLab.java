@@ -132,7 +132,7 @@ public class AccessibilityLab {
     /**
      * Runs this lab as an application of its own, with its tests:
      * <pre>java AccessibilityLab.java</pre>
-     * or {@code ./jfx-tester --tests=a11y}.
+     * or {@code ./jfx-linux-lab --tests=a11y}.
      */
     public static void main(String[] args) {
         TestLab.launchLab("a11y", args);
@@ -913,7 +913,7 @@ public class AccessibilityLab {
         // exposes the accessibles of JavaFX to AT-SPI
         if (!"Gtk4".equalsIgnoreCase(System.getProperty("glass.platform"))) {
             TestKit.skip("this glass does not expose JavaFX to AT-SPI: the GTK 4 glass of jfx-wayland does "
-                    + "(jfx-tester --wayland)");
+                    + "(jfx-linux-lab --wayland)");
         }
         if (script == null) {
             script = Files.createTempFile("jfx-atspi", ".py");

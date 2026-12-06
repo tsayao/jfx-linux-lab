@@ -21,7 +21,7 @@
 
 # Runs the system tests, or a manual test, in a nested GNOME Shell or KWin, or
 # in Cinnamon on a nested X server.
-# jfx-tester runs it in the toolbox container, on a private D-Bus session
+# jfx-linux-lab runs it in the toolbox container, on a private D-Bus session
 # (dbus-run-session), with the Gradle arguments of the tests, or the arguments
 # of the manual test, as its arguments and its settings in:
 #
@@ -37,7 +37,7 @@
 #   JT_HEADLESS    1 for a compositor without a window on the desktop
 #   JT_HOME        user.home of the tests and XDG_DATA_HOME of the session,
 #                  which keep the tokens and permissions of the portals
-#   JT_OWNER       pid of jfx-tester, whose end ends the session
+#   JT_OWNER       pid of jfx-linux-lab, whose end ends the session
 #   JT_MANUAL      the manual test, a .java source or a .jar, if any
 #   JT_TIMEOUT     the seconds after which the manual test ends, if any
 #   JT_SDK         the JavaFX SDK to run it with, instead of the one of the
@@ -51,7 +51,7 @@
 
 mkdir -p "$JT_LOGS"
 RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
-SOCKET=wayland-jfx-tester-$JT_DESKTOP-$$
+SOCKET=wayland-jfx-linux-lab-$JT_DESKTOP-$$
 HOST_DISPLAY=$WAYLAND_DISPLAY
 BUS=$DBUS_SESSION_BUS_ADDRESS
 CHILDREN=
@@ -72,7 +72,7 @@ mkdir -p "$XDG_DATA_HOME"
 # files of each other (the files that the labs drag, and the temporary files
 # that they count). Java takes java.io.tmpdir, not TMPDIR; a -Djava.io.tmpdir
 # of --jvm-args comes after, and wins
-JT_TMP=$(mktemp -d "${TMPDIR:-/tmp}/jfx-tester-$JT_ENV.XXXXXX") || exit 1
+JT_TMP=$(mktemp -d "${TMPDIR:-/tmp}/jfx-linux-lab-$JT_ENV.XXXXXX") || exit 1
 export TMPDIR="$JT_TMP"
 export JT_JVM_ARGS="-Djava.io.tmpdir=$JT_TMP $JT_JVM_ARGS"
 
@@ -151,7 +151,7 @@ release_displays() {
 cleanup() {
     release_displays
     kill $CHILDREN 2>/dev/null
-    rm -f "$RUNTIME_DIR/$SOCKET" "$RUNTIME_DIR/$SOCKET.lock" "$RUNTIME_DIR/jfx-tester-vnc-$$" \
+    rm -f "$RUNTIME_DIR/$SOCKET" "$RUNTIME_DIR/$SOCKET.lock" "$RUNTIME_DIR/jfx-linux-lab-vnc-$$" \
         "$RUNTIME_DIR/at-spi/bus_$ATSPI_DISPLAY"
     kill_session
     kill -KILL $CHILDREN 2>/dev/null
@@ -160,7 +160,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
-# A signal to jfx-tester does not reach the container: the session ends with
+# A signal to jfx-linux-lab does not reach the container: the session ends with
 # it. A signal to this shell would wait for Gradle, so the processes of the
 # session end first
 if [ -n "$JT_OWNER" ]; then
@@ -642,7 +642,7 @@ EOF
 # (bus_0): the socket of the last session to start would take the place of
 # the others, whose clients would then join its bus, or none. With a display of
 # its own, which it only takes the name from, each session has a socket of its own
-ATSPI_DISPLAY=jfx-tester-$$
+ATSPI_DISPLAY=jfx-linux-lab-$$
 start_atspi_bus() {
     for l in /usr/libexec/at-spi-bus-launcher /usr/lib/at-spi-bus-launcher /usr/lib/at-spi2-core/at-spi-bus-launcher; do
         if [ -x "$l" ]; then
@@ -760,10 +760,10 @@ configure_xrandr() {
 # shares it on a socket, and the VNC viewer shows it, and takes the mouse and
 # the keyboard. As with Xephyr, closing the window ends the session
 start_vnc_viewer() {
-    VNC_SOCKET=$RUNTIME_DIR/jfx-tester-vnc-$$
+    VNC_SOCKET=$RUNTIME_DIR/jfx-linux-lab-vnc-$$
     rm -f "$VNC_SOCKET"
     (exec x0vncserver -display "$X11_DISPLAY" -rfbport -1 -rfbunixpath "$VNC_SOCKET" -SecurityTypes None \
-        -desktop "jfx-tester: $JT_DESKTOP") > "$JT_LOGS/vnc.log" 2>&1 &
+        -desktop "jfx-linux-lab: $JT_DESKTOP") > "$JT_LOGS/vnc.log" 2>&1 &
     CHILDREN="$CHILDREN $!"
     for i in $(seq 1 50); do
         [ -S "$VNC_SOCKET" ] && break
@@ -819,7 +819,7 @@ start_x11_server() {
         start_xorg
         start_vnc_viewer
     else
-        (exec Xephyr -displayfd 5 -screen "$FIRST_SIZE" -title "jfx-tester: $JT_DESKTOP" -no-host-grab \
+        (exec Xephyr -displayfd 5 -screen "$FIRST_SIZE" -title "jfx-linux-lab: $JT_DESKTOP" -no-host-grab \
             -nolisten tcp 5> "$JT_LOGS/display") > "$JT_LOGS/xserver.log" 2>&1 &
         CHILDREN="$CHILDREN $!"
         wait_for_display
@@ -978,7 +978,7 @@ EOF
 # each test class in JT_LOGS, and the HTML report in JT_REPORT. A PROGRESS line
 # follows each test class of the system tests: their total is an estimate, the
 # classes with tests in the sources that the filters of the run take
-cat > "$JT_LOGS/jfx-tester.init.gradle" <<'EOF'
+cat > "$JT_LOGS/jfx-linux-lab.init.gradle" <<'EOF'
 import org.gradle.api.tasks.testing.TestDescriptor
 import org.gradle.api.tasks.testing.TestListener
 import org.gradle.api.tasks.testing.TestOutputEvent
@@ -998,7 +998,7 @@ allprojects {
         }
         def env = System.getenv('JT_ENV')
         def logs = new File(System.getenv('JT_LOGS'))
-        binaryResultsDirectory.set(project.layout.buildDirectory.dir("jfx-tester/$env/binary"))
+        binaryResultsDirectory.set(project.layout.buildDirectory.dir("jfx-linux-lab/$env/binary"))
         reports.junitXml.outputLocation.set(new File(logs, 'junit'))
         reports.html.outputLocation.set(new File(System.getenv('JT_REPORT')))
 
@@ -1074,7 +1074,7 @@ allprojects {
         def LOG_LIMIT = 16L * 1024 * 1024
         def writers = [:]
         def sizes = [:]
-        // The lines of jfx-tester, of each test and its outcome, are written past the limit
+        // The lines of jfx-linux-lab, of each test and its outcome, are written past the limit
         def log = { TestDescriptor d, String text, boolean always = false ->
             def name = d.className ?: d.name
             def size = sizes.get(name, 0L)
@@ -1084,7 +1084,7 @@ allprojects {
                 }
                 size += text.length()
                 if (size > LOG_LIMIT) {
-                    text = "\n==== jfx-tester: the log of the class stops here, at ${LOG_LIMIT >> 20} MB; the rest of its output is in the JUnit report\n"
+                    text = "\n==== jfx-linux-lab: the log of the class stops here, at ${LOG_LIMIT >> 20} MB; the rest of its output is in the JUnit report\n"
                     size = -1
                 }
                 sizes[name] = size
@@ -1278,5 +1278,5 @@ fi
 
 echo "Running the system tests on $JT_DESKTOP (DISPLAY=$DISPLAY), logs in $JT_LOGS"
 cd "$JT_WORKSPACE" || exit 1
-{ sh ./gradlew --init-script "$JT_LOGS/jfx-tester.init.gradle" "$@"; echo $? > "$JT_LOGS/gradle.status"; } 2>&1 | tee "$JT_LOGS/gradle.log"
+{ sh ./gradlew --init-script "$JT_LOGS/jfx-linux-lab.init.gradle" "$@"; echo $? > "$JT_LOGS/gradle.status"; } 2>&1 | tee "$JT_LOGS/gradle.log"
 exit "$(cat "$JT_LOGS/gradle.status" 2>/dev/null || echo 1)"

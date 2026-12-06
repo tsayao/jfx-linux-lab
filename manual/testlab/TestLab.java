@@ -51,16 +51,16 @@ import java.util.List;
  * tab per lab, with a button that runs them all, one lab after the other, and
  * an overview of their OK, FAIL and SKIP results. Each lab is an application
  * of its own as well, whose main method starts this one with that lab only
- * (java DragDropLab.java, or jfx-tester --tests=dnd,stage).
- * It runs with jfx-tester, on the glass of OpenJFX, in a nested desktop of each
+ * (java DragDropLab.java, or jfx-linux-lab --tests=dnd,stage).
+ * It runs with jfx-linux-lab, on the glass of OpenJFX, in a nested desktop of each
  * distribution, whose portals the robot goes through (see lib/approve.py). The
  * other files of this directory are compiled with it by the source launcher, so
  * it needs a JDK of 22 or later and JavaFX 27 or later:
- * <pre>./jfx-tester --desktops=gnome --headless --manual=manual/testlab/TestLab.java --timeout=3600</pre>
+ * <pre>./jfx-linux-lab --desktops=gnome --headless --manual=manual/testlab/TestLab.java --timeout=3600</pre>
  * With -Dtests.run=true the tests run at startup, and with -Dtests.exit=true
  * the application then exits, with status 1 when a test failed, which
- * jfx-tester reports as the outcome of the environment:
- * <pre>./jfx-tester --desktops=gnome --headless --manual=manual/testlab/TestLab.java --timeout=3600 --jvm-args="-Dtests.run=true -Dtests.exit=true"</pre>
+ * jfx-linux-lab reports as the outcome of the environment:
+ * <pre>./jfx-linux-lab --desktops=gnome --headless --manual=manual/testlab/TestLab.java --timeout=3600 --jvm-args="-Dtests.run=true -Dtests.exit=true"</pre>
  * Their results are in results/RUN/logs/ENV/manual.log. -Dtests.labs=NAME,...
  * keeps some labs, by the short names of LABS (dnd, a11y, ...) or their names
  * without spaces, and -Dtests.only=NAME,... some tests, by name without spaces.
@@ -68,7 +68,7 @@ import java.util.List;
 public class TestLab extends Application {
 
     public static void main(String[] args) {
-        // The robot keeps its token in user.home: the one of the session of jfx-tester, as the system tests
+        // The robot keeps its token in user.home: the one of the session of jfx-linux-lab, as the system tests
         String home = System.getenv("JT_HOME");
         if (home != null) {
             System.setProperty("user.home", home);
@@ -92,7 +92,7 @@ public class TestLab extends Application {
     record Parts(Region content, String stylesheet, TestKit.Suite suite) {}
 
     /**
-     * A lab: the short name that -Dtests.labs and jfx-tester --tests take, the
+     * A lab: the short name that -Dtests.labs and jfx-linux-lab --tests take, the
      * name of its tab, and how to build it.
      */
     record LabDef(String id, String name, java.util.function.Function<Stage, Parts> factory) {}

@@ -85,7 +85,7 @@ import java.util.function.Supplier;
  * button of the JFXPanel, the hand-off between the two event threads, and the
  * clipboard between Swing and JavaFX.
  * <p>
- * Swing needs an X display: in the nested desktops of jfx-tester it is their
+ * Swing needs an X display: in the nested desktops of jfx-linux-lab it is their
  * Xwayland or X server. Without one, or with a JDK without AWT for X11, the
  * tests are skipped.
  */
@@ -94,7 +94,7 @@ public class SwingLab {
     /**
      * Runs this lab as an application of its own, with its tests:
      * <pre>java SwingLab.java</pre>
-     * or {@code ./jfx-tester --tests=swing}.
+     * or {@code ./jfx-linux-lab --tests=swing}.
      */
     public static void main(String[] args) {
         TestLab.launchLab("swing", args);

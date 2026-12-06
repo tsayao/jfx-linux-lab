@@ -99,7 +99,7 @@ public class TouchLab {
     /**
      * Runs this lab as an application of its own, with its tests:
      * <pre>java TouchLab.java</pre>
-     * or {@code ./jfx-tester --tests=touch}.
+     * or {@code ./jfx-linux-lab --tests=touch}.
      */
     public static void main(String[] args) {
         TestLab.launchLab("touch", args);

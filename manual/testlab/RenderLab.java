@@ -172,7 +172,7 @@ public class RenderLab {
     /**
      * Runs this lab as an application of its own, with its tests:
      * <pre>java RenderLab.java</pre>
-     * or {@code ./jfx-tester --tests=render}.
+     * or {@code ./jfx-linux-lab --tests=render}.
      */
     public static void main(String[] args) {
         TestLab.launchLab("render", args);
@@ -387,7 +387,7 @@ public class RenderLab {
     private static String pipelineName() {
         String name;
         try {
-            // Without exporting com.sun.prism, which a manual test of jfx-tester does not get
+            // Without exporting com.sun.prism, which a manual test of jfx-linux-lab does not get
             Object pipeline = Class.forName("com.sun.prism.GraphicsPipeline").getMethod("getPipeline").invoke(null);
             name = pipeline.getClass().getSimpleName();
         } catch (ReflectiveOperationException | RuntimeException e) {

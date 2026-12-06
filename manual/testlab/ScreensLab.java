@@ -54,8 +54,8 @@ import java.util.Locale;
  * them full screen there.
  * <p>
  * The tests need two monitors of different scales and windows at given
- * positions, which the nested desktops of jfx-tester give the tests:
- * <pre>./jfx-tester --desktops=gnome --headless --manual=manual/testlab/TestLab.java --timeout=3600 --jvm-args="-Dtests.labs=screens"</pre>
+ * positions, which the nested desktops of jfx-linux-lab give the tests:
+ * <pre>./jfx-linux-lab --desktops=gnome --headless --manual=manual/testlab/TestLab.java --timeout=3600 --jvm-args="-Dtests.labs=screens"</pre>
  * with --monitors=1600x960@1,1280x800@2 for the second monitor of another scale.
  * Elsewhere they are skipped. With the Mutter Development Kit (the nested
  * shell with a window), a monitor added from its menu serves as the second
@@ -66,7 +66,7 @@ public class ScreensLab {
     /**
      * Runs this lab as an application of its own, with its tests:
      * <pre>java ScreensLab.java</pre>
-     * or {@code ./jfx-tester --tests=screens}.
+     * or {@code ./jfx-linux-lab --tests=screens}.
      */
     public static void main(String[] args) {
         TestLab.launchLab("screens", args);
@@ -77,7 +77,7 @@ public class ScreensLab {
     private static final double BOUNDS_TOLERANCE = 2;
 
     final TestKit.Suite suite = new TestKit.Suite("Screens");
-    private static final String ADD_MONITOR = "With the Mutter Development Kit (jfx-tester --desktops=gnome, "
+    private static final String ADD_MONITOR = "With the Mutter Development Kit (jfx-linux-lab --desktops=gnome, "
             + "with a window), use its menu to add a monitor";
     private final TestKit.Test screenAdded = suite.manual("Screen added", ADD_MONITOR
             + ": the new screen shows up in Screen.getScreens() with its size");
@@ -111,7 +111,7 @@ public class ScreensLab {
         lastScreens = List.copyOf(Screen.getScreens());
         Screen.getScreens().addListener((ListChangeListener<Screen>) c -> screensChanged());
         VBox.setVgrow(map, Priority.ALWAYS);
-        Label hint = new Label("The tests place stages on the screens, which needs a nested desktop of jfx-tester "
+        Label hint = new Label("The tests place stages on the screens, which needs a nested desktop of jfx-linux-lab "
                 + "with two monitors: --headless --monitors=1600x960@1,1280x800@2 gives the "
                 + "tests two of different scales. " + ADD_MONITOR + ".");
         hint.getStyleClass().add("muted");
@@ -444,15 +444,15 @@ public class ScreensLab {
     }
 
     private static List<Screen> requireScreens(boolean differentScales) {
-        // jfx-tester gives the session this variable
+        // jfx-linux-lab gives the session this variable
         if (System.getenv("JT_DESKTOP") == null) {
-            TestKit.skip("Needs a nested desktop of jfx-tester, which places the windows: "
-                    + "./jfx-tester --manual=manual/testlab/TestLab.java");
+            TestKit.skip("Needs a nested desktop of jfx-linux-lab, which places the windows: "
+                    + "./jfx-linux-lab --manual=manual/testlab/TestLab.java");
         }
         List<Screen> screens = TestKit.fx(() -> List.copyOf(Screen.getScreens()));
         if (screens.size() < 2) {
             TestKit.skip("Needs two monitors, not " + screens.size() + ": " + ADD_MONITOR + ", or run "
-                    + "jfx-tester with --headless --monitors=1600x960@1,1280x800@2");
+                    + "jfx-linux-lab with --headless --monitors=1600x960@1,1280x800@2");
         }
         if (differentScales && near(screens.get(0).getOutputScaleX(), screens.get(1).getOutputScaleX())) {
             TestKit.skip("Needs monitors of different scales, not both at " + screens.get(0).getOutputScaleX());

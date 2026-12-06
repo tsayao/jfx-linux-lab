@@ -20,14 +20,14 @@
 # Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301 USA.
 #
 
-# Runs the tests of JDK8354943Test.java, one ./jfx-tester for each bug in each
+# Runs the tests of JDK8354943Test.java, one ./jfx-linux-lab for each bug in each
 # of its environments, one after the other, and sums them up at the end. Each
 # run exits when its tests end.
 #
 # Each bug runs as its report says: on Wayland, where the tests run on Xwayland,
 # on Xorg, or on both when the report does not say which or names both.
 #
-# Usage: manual/JDK8354943Test.sh [--list] [--ubuntu22] [--session=S] [JDK-N ...] [options of jfx-tester]
+# Usage: manual/JDK8354943Test.sh [--list] [--ubuntu22] [--session=S] [JDK-N ...] [options of jfx-linux-lab]
 #
 #   --list       print the commands, without running them
 #   --ubuntu22   also the environments of Ubuntu 22.04, which need its container
@@ -35,7 +35,7 @@
 #   --session=S  only the runs of this kind of session, wayland or xorg
 #   JDK-N        only these bugs
 #
-# Any other option goes to jfx-tester, such as --headless or --sdk=DIR. Nothing is
+# Any other option goes to jfx-linux-lab, such as --headless or --sdk=DIR. Nothing is
 # copied or built unless --build or --clean is given, with --source=DIR or --no-sync,
 # in the first run of each distribution. Without them, the runs take DIR/build/sdk with
 # --source=DIR, the SDK of --sdk, or else the builds of the workspaces.
@@ -144,7 +144,7 @@ elif [ -n "$SOURCE" ]; then
                 *" $distro "*) continue ;;
             esac
             checked="$checked $distro"
-            missing=$(toolbox run --container "jfx-tester-$(echo "$distro" | tr ':' '-')" \
+            missing=$(toolbox run --container "jfx-linux-lab-$(echo "$distro" | tr ':' '-')" \
                 sh -c 'ldd "$1" 2>&1 | grep "not found"' sh "$sdk/lib/libglassgtk3.so" < /dev/null)
             if [ -n "$missing" ]; then
                 echo "The build in $sdk does not load on $distro:" >&2
@@ -197,7 +197,7 @@ while read -r bug repeat env; do
     props="-Dtests.run=true -Dtests.exit=true -Dtests.bugs=$bug"
     [ "$repeat" = 0 ] || props="$props -Dtests.repeat=$repeat"
     if [ -n "$LIST" ]; then
-        echo "./jfx-tester${build:+ $build} $env$EXTRA --manual=manual/JDK8354943Test.java --timeout=1800 --jvm-args=\"$props\""
+        echo "./jfx-linux-lab${build:+ $build} $env$EXTRA --manual=manual/JDK8354943Test.java --timeout=1800 --jvm-args=\"$props\""
         continue
     fi
     n=$((n + 1))
@@ -205,7 +205,7 @@ while read -r bug repeat env; do
     log=$LOGS/$name.log
     echo "== $n: $bug, $env$EXTRA"
     # shellcheck disable=SC2086
-    { ./jfx-tester $build $env $EXTRA --results="$LOGS" --manual=manual/JDK8354943Test.java --timeout=1800 \
+    { ./jfx-linux-lab $build $env $EXTRA --results="$LOGS" --manual=manual/JDK8354943Test.java --timeout=1800 \
         --jvm-args="$props" < /dev/null; echo $? > "$log.status"; } 2>&1 | tee "$log" | grep --line-buffered -E '^(OK|FAIL|SKIP) +JDK|^(RUN|TEST) +JDK|^  (Problem|Seen on|Checks):|^TESTS|^Copying|^Building'
     status=$(cat "$log.status")
     rm -f "$log.status"

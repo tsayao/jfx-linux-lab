@@ -33,7 +33,7 @@ import java.awt.image.BufferedImage;
 
 /**
  * The robot of the labs: the Robot of JavaFX, or with -Dtests.input=libei
- * (jfx-tester --robot=libei) libei for the input and the Screenshot portal for
+ * (jfx-linux-lab --robot=libei) libei for the input and the Screenshot portal for
  * the screen: its PickColor for a pixel, clicked by libei, and screenshots for
  * the regions. Only the position of the pointer still comes from the Robot of
  * JavaFX, as neither of them tells it.

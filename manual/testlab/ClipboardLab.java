@@ -123,7 +123,7 @@ public class ClipboardLab {
     /**
      * Runs this lab as an application of its own, with its tests:
      * <pre>java ClipboardLab.java</pre>
-     * or {@code ./jfx-tester --tests=clipboard}.
+     * or {@code ./jfx-linux-lab --tests=clipboard}.
      */
     public static void main(String[] args) {
         TestLab.launchLab("clipboard", args);

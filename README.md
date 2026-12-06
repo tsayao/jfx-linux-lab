@@ -1,4 +1,4 @@
-# jfx-tester
+# jfx-linux-lab
 
 A tool for testing JavaFX (OpenJFX) on many Linux environments from one machine.
 It runs the system tests, or a manual test, on the distributions and desktops you
@@ -6,7 +6,7 @@ choose, using [Toolbx](https://containertoolbx.org). Your running desktop and yo
 own build stay untouched.
 
 ```sh
-./jfx-tester --source=$HOME/jfx --distros=fedora:44,ubuntu:24.04,arch --desktops=gnome,kde --headless --parallel
+./jfx-linux-lab --source=$HOME/jfx --distros=fedora:44,ubuntu:24.04,arch --desktops=gnome,kde --headless --parallel
 ```
 
 ## What is toolbox?
@@ -16,23 +16,23 @@ containers, based on Podman, that are integrated with your machine: a container 
 your user and home directory, and can open windows on your desktop. A Fedora host
 can run an Ubuntu or Arch userspace without a virtual machine.
 
-That lets jfx-tester test JavaFX against the real GTK, compositor and X server of each
+That lets jfx-linux-lab test JavaFX against the real GTK, compositor and X server of each
 distribution. For each distribution, it:
 
-1. creates a container named `jfx-tester-DISTRO-RELEASE`, if there is none, and
+1. creates a container named `jfx-linux-lab-DISTRO-RELEASE`, if there is none, and
    installs the packages and the JDK it needs (it asks first, unless `--yes` is given);
-2. with `--source`, copies the sources to a workspace under `~/.cache/jfx-tester` and
+2. with `--source`, copies the sources to a workspace under `~/.cache/jfx-linux-lab` and
    builds them inside the container;
 3. for each desktop, starts a nested session, runs the tests in it, and closes it.
 
-Run jfx-tester on the host, not inside a toolbox.
+Run jfx-linux-lab on the host, not inside a toolbox.
 
 ## Requirements
 
 On the host:
 
 * Linux with `toolbox` and `podman`, which run the containers, and `rsync`, which copies
-  the sources. jfx-tester stops when one of them is missing:
+  the sources. jfx-linux-lab stops when one of them is missing:
 
   ```sh
   sudo dnf install toolbox podman rsync      # Fedora
@@ -46,7 +46,7 @@ On the host:
 * A graphical session, unless you use `--headless`.
 * Internet access for the first run of each distribution, and for `rhel`, a subscribed host.
 * Disk space: about 1 GB for each workspace and 2.5 GB for the Gradle caches, besides the
-  containers. Building WebKit (`-PCOMPILE_WEBKIT=true`) takes much more.
+  containers. The whole build, with media and WebKit (`--full`), takes many GB more.
 
 Nothing else is needed on the host: not Java, Gradle or Python. The packages of the build
 and of the desktops, the OpenJDK, and the Python that `lib/approve.py` runs with are
@@ -59,9 +59,9 @@ Gradle of the sources may not run on: then give an OpenJDK of that version on th
 The containers are regular toolbox containers, so you can also open one yourself:
 
 ```sh
-./jfx-tester --list                    # the containers of jfx-tester
-toolbox enter jfx-tester-ubuntu-24.04  # a shell in one of them
-podman rm -f jfx-tester-ubuntu-24.04   # remove one (its workspaces stay in ~/.cache/jfx-tester)
+./jfx-linux-lab --list                    # the containers of jfx-linux-lab
+toolbox enter jfx-linux-lab-ubuntu-24.04  # a shell in one of them
+podman rm -f jfx-linux-lab-ubuntu-24.04   # remove one (its workspaces stay in ~/.cache/jfx-linux-lab)
 ```
 
 ## Examples
@@ -74,30 +74,30 @@ distribution of the host is used; without `--desktops`, GNOME.
 
 ```sh
 # Build and run all the system tests, on the distribution of the host, with GNOME
-./jfx-tester --source=$HOME/jfx
+./jfx-linux-lab --source=$HOME/jfx
 
 # Run again with the same build, with no window on your desktop
-./jfx-tester --headless
+./jfx-linux-lab --headless
 
 # Several distributions and desktops, one after the other
-./jfx-tester --distros=fedora:44,ubuntu:24.04 --desktops=gnome,kde --headless
+./jfx-linux-lab --distros=fedora:44,ubuntu:24.04 --desktops=gnome,kde --headless
 
 # The same at the same time, with one workspace and build per environment,
 # up to 3 environments at a time (--parallel=N for another number)
-./jfx-tester --source=$HOME/jfx --distros=fedora:44,ubuntu:24.04 --desktops=gnome,kde --headless --parallel
+./jfx-linux-lab --source=$HOME/jfx --distros=fedora:44,ubuntu:24.04 --desktops=gnome,kde --headless --parallel
 
 # Linux Mint with Cinnamon, creating the container without asking
-./jfx-tester --source=$HOME/jfx --distros=mint:22.3 --desktops=cinnamon --headless --yes
+./jfx-linux-lab --source=$HOME/jfx --distros=mint:22.3 --desktops=cinnamon --headless --yes
 
 # Only some tests: a package, or a single test
-./jfx-tester --distros=arch --desktops=kde --headless --tests='test.robot.javafx.stage.*'
-./jfx-tester --tests=test.robot.javafx.scene.RobotTest.testMouseClickPrimary
+./jfx-linux-lab --distros=arch --desktops=kde --headless --tests='test.robot.javafx.stage.*'
+./jfx-linux-lab --tests=test.robot.javafx.scene.RobotTest.testMouseClickPrimary
 
-# A build without WebKit, leaving out the tests that need it
-./jfx-tester --source=$HOME/jfx --skip-webkit
+# A build without WebKit (without --full), leaving out the tests that need it
+./jfx-linux-lab --source=$HOME/jfx --skip-webkit
 
 # Arguments after -- go to Gradle
-./jfx-tester --headless -- -PUNSTABLE_TEST=true
+./jfx-linux-lab --headless -- -PUNSTABLE_TEST=true
 ```
 
 ### Manual tests
@@ -107,66 +107,102 @@ close its window, or after `--timeout` seconds (30 by default with `--headless`)
 
 ```sh
 # A test of the OpenJFX sources, on KDE
-./jfx-tester --desktops=kde --manual=$HOME/jfx/tests/manual/UI/WindowResizableTest.java
+./jfx-linux-lab --desktops=kde --manual=$HOME/jfx/tests/manual/UI/WindowResizableTest.java
 
 # Your own test, with JVM options and arguments for the test after --
-./jfx-tester --distros=ubuntu:24.04 --manual=/path/to/MyTest.jar --jvm-args=-Dprism.order=sw -- arg1
+./jfx-linux-lab --distros=ubuntu:24.04 --manual=/path/to/MyTest.jar --jvm-args=-Dprism.order=sw -- arg1
 
 # With a JavaFX SDK of the host: no sources and no build needed
-./jfx-tester --distros=arch --desktops=kde --sdk=$HOME/javafx-sdk-25 --jdk-version=25 --manual=Hello.java
+./jfx-linux-lab --distros=arch --desktops=kde --sdk=$HOME/javafx-sdk-25 --jdk-version=25 --manual=Hello.java
 
 # With no window, for two minutes
-./jfx-tester --desktops=gnome --headless --timeout=120 --manual=Hello.java
+./jfx-linux-lab --desktops=gnome --headless --timeout=120 --manual=Hello.java
 ```
 
 ### Sessions and monitors
 
 ```sh
 # GNOME on Wayland (the tests run on its Xwayland), then on Xorg
-./jfx-tester --distros=ubuntu:24.04 --session=wayland --manual=Hello.java
-./jfx-tester --distros=ubuntu:24.04 --session=xorg --manual=Hello.java
+./jfx-linux-lab --distros=ubuntu:24.04 --session=wayland --manual=Hello.java
+./jfx-linux-lab --distros=ubuntu:24.04 --session=xorg --manual=Hello.java
 
 # KDE on X11
-./jfx-tester --distros=fedora:44 --desktops=kde --session=x11 --manual=Hello.java
+./jfx-linux-lab --distros=fedora:44 --desktops=kde --session=x11 --manual=Hello.java
 
 # GNOME and KDE, each on Wayland and on Xorg: four environments, such as
 # ubuntu-24.04-gnome and ubuntu-24.04-gnome-xorg
-./jfx-tester --distros=ubuntu:24.04 --desktops=gnome,kde --sessions=wayland,xorg --headless
+./jfx-linux-lab --distros=ubuntu:24.04 --desktops=gnome,kde --sessions=wayland,xorg --headless
 
 # One monitor of a given size and scale
-./jfx-tester --headless --size=1080p --scale=1.5 --manual=Hello.java
+./jfx-linux-lab --headless --size=1080p --scale=1.5 --manual=Hello.java
 
 # Two monitors, side by side, each with its scale
-./jfx-tester --distros=fedora:44 --headless --monitors=4k@2,1080p@1.25 --manual=Hello.java
+./jfx-linux-lab --distros=fedora:44 --headless --monitors=4k@2,1080p@1.25 --manual=Hello.java
 
 # How KWin scales X11 windows, such as JavaFX ones: apps (the default) or system
-./jfx-tester --desktops=kde --headless --monitors=1440p@1.25,1440p@1 --xwayland-scale=system --manual=Hello.java
+./jfx-linux-lab --desktops=kde --headless --monitors=1440p@1.25,1440p@1 --xwayland-scale=system --manual=Hello.java
 ```
 
 ### JDKs and builds
 
 ```sh
 # Another version of the OpenJDK of each distribution
-./jfx-tester --source=$HOME/jfx --distros=fedora:44,arch --jdk-version=26
+./jfx-linux-lab --source=$HOME/jfx --distros=fedora:44,arch --jdk-version=26
 
 # A JDK of the host, for all the distributions
-./jfx-tester --source=$HOME/jfx --jdk=$HOME/jdks/jdk-26
+./jfx-linux-lab --source=$HOME/jfx --jdk=$HOME/jdks/jdk-26
 
 # Rebuild the workspace as it is, without copying the sources
-./jfx-tester --build --no-sync
+./jfx-linux-lab --build --no-sync
 
 # Clean build
-./jfx-tester --source=$HOME/jfx --clean
+./jfx-linux-lab --source=$HOME/jfx --clean
 ```
+
+### The whole build: media and WebKit
+
+By default the natives of media and WebKit are not built, and the tests of WebKit need
+`--skip-webkit`. `--full` builds the whole of JavaFX (`-PCOMPILE_MEDIA=true
+-PCOMPILE_WEBKIT=true`), and installs in the container what it needs: CMake, Ninja, Perl,
+Python, Ruby, gperf, bison and flex for WebKit, and ALSA and the FFmpeg of the
+distribution for media. RHEL has no FFmpeg: there the build makes stubs of it
+(`-PBUILD_LIBAV_STUBS=true`), and Ninja and gperf come from CodeReady Builder, which
+jfx-linux-lab enables. WebKit takes an hour or more the first time.
+
+`--build-only` only builds the SDK, with no desktop, session or test, and no packages but
+those of the build. The SDK is in `~/.cache/jfx-linux-lab/workspace/DISTRO-RELEASE/build/sdk`.
+
+```sh
+# The whole SDK, on two distributions, and nothing else
+./jfx-linux-lab --distros=fedora:44,ubuntu:24.04 --source=$HOME/jfx --full --build-only --yes
+
+# Then the tests of WebKit with that build
+./jfx-linux-lab --distros=fedora:44 --headless --tests='test.javafx.scene.web.*'
+
+# Build and test at once
+./jfx-linux-lab --distros=fedora:44 --source=$HOME/jfx --full --headless
+```
+
+Each compiler job of WebKit takes up to 3 GB. With `--full`, the jobs at a time are the
+memory available divided by 3 GB (and by the builds of `--parallel`), up to the number of
+CPUs; `--jobs=N` sets them, also without `--full`:
+
+```sh
+./jfx-linux-lab --distros=ubuntu:20.04 --source=$HOME/jfx --full --build-only --jobs=6
+```
+
+A workspace built with `--full` stays whole: the next runs, and `--source` without
+`--full`, keep building and testing it with media and WebKit. `--clean` without `--full`
+builds it without them again.
 
 ### Debugging
 
 ```sh
 # The glass log: rebuilds the natives as DebugNative, and goes to gradle.log or manual.log
-./jfx-tester --source=$HOME/jfx --log-categories=focus,state --manual=Hello.java
+./jfx-linux-lab --source=$HOME/jfx --log-categories=focus,state --manual=Hello.java
 
 # What the robot does with the tokens of the portals
-./jfx-tester --tests='test.robot.javafx.scene.*' --jvm-args=-Djavafx.robot.screenshotDebug=true
+./jfx-linux-lab --tests='test.robot.javafx.scene.*' --jvm-args=-Djavafx.robot.screenshotDebug=true
 ```
 
 Log categories: `all`, `dialog`, `input`, `lifecycle`, `state`, `focus`, `position`
@@ -200,8 +236,8 @@ tests. Each runs its tests and exits, one after the other in the same session, w
 in `RUN/logs/ENV/lab-NAME.log`:
 
 ```sh
-./jfx-tester --distros=fedora:44 --headless --tests=dnd,stage,clipboard
-./jfx-tester --distros=fedora:44,ubuntu:24.04 --desktops=gnome,kde --headless --tests=labs
+./jfx-linux-lab --distros=fedora:44 --headless --tests=dnd,stage,clipboard
+./jfx-linux-lab --distros=fedora:44,ubuntu:24.04 --desktops=gnome,kde --headless --tests=labs
 ```
 
 ### Input methods
@@ -213,7 +249,7 @@ get `GTK_IM_MODULE` and `XMODIFIERS`. The `ime` lab composes with the input meth
 the framework, and switches its engines itself:
 
 ```sh
-./jfx-tester --distros=fedora:44,ubuntu:24.04 --headless --tests=ime --ime=none,ibus,fcitx5
+./jfx-linux-lab --distros=fedora:44,ubuntu:24.04 --headless --tests=ime --ime=none,ibus,fcitx5
 ```
 
 ### JavaFX on Wayland
@@ -226,8 +262,8 @@ was built against. The environments get `-gtk4` in their names, such as
 `fedora-45-gnome-gtk4`, and the containers GTK 4, Vulkan and the tools of the labs:
 
 ```sh
-./jfx-tester --distros=fedora:45 --headless --tests=dnd,clipboard --wayland=$HOME/jfx-wayland
-./jfx-tester --distros=fedora:45 --desktops=gnome,kde --headless --tests=labs --wayland=$HOME/jfx-wayland
+./jfx-linux-lab --distros=fedora:45 --headless --tests=dnd,clipboard --wayland=$HOME/jfx-wayland
+./jfx-linux-lab --distros=fedora:45 --desktops=gnome,kde --headless --tests=labs --wayland=$HOME/jfx-wayland
 ```
 
 ### Test lab
@@ -236,16 +272,16 @@ All the labs in one window, a tab per lab.
 
 ```sh
 # Interactive
-./jfx-tester --distros=fedora:44 --testlab
+./jfx-linux-lab --distros=fedora:44 --testlab
 
 # Run the tests at startup and exit with their status
-./jfx-tester --distros=fedora:44 --testlab --headless
+./jfx-linux-lab --distros=fedora:44 --testlab --headless
 
 # Only some labs
-./jfx-tester --distros=fedora:44 --testlab --headless --jvm-args=-Dtests.labs=robot,windows
+./jfx-linux-lab --distros=fedora:44 --testlab --headless --jvm-args=-Dtests.labs=robot,windows
 
 # Send the input through libei instead of the Robot of JavaFX (Wayland only)
-./jfx-tester --distros=fedora:44 --testlab --robot=libei
+./jfx-linux-lab --distros=fedora:44 --testlab --robot=libei
 ```
 
 ### JDK-8354943
@@ -343,7 +379,7 @@ when any environment fails.
 * After changing the sources, give `--source` again to copy and rebuild them.
 * On Wayland, the robot goes through the portals of the compositor, and `lib/approve.py`
   answers their permission dialogs in the nested desktop. The robot keeps the tokens of
-  the portals in a home of each distribution and desktop, `~/.cache/jfx-tester/home`, also
+  the portals in a home of each distribution and desktop, `~/.cache/jfx-linux-lab/home`, also
   for the manual tests, so one run at a time uses an environment: another run that asks
   for it at the same time skips it.
 * A test stuck in native code or in a deadlock fails at its JUnit timeout and the next
@@ -352,7 +388,7 @@ when any environment fails.
   their own keep it.
 * Ctrl-C ends the nested sessions and the builds in the containers.
 
-Run `./jfx-tester --help` for all the options.
+Run `./jfx-linux-lab --help` for all the options.
 
 ## License
 

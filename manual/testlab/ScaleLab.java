@@ -57,15 +57,15 @@ import java.util.Locale;
  * A laboratory for the scale of the screens: what JavaFX knows of the scale
  * of the desktop, and the bugs of the JBS that come with scales other than 1,
  * fractional ones above all. Run it at such a scale:
- * <pre>./jfx-tester --tests=scale --scale=1.25 --headless</pre>
- * <pre>./jfx-tester --tests=scale --monitors=1080p@2,1080p@1.5 --headless</pre>
+ * <pre>./jfx-linux-lab --tests=scale --scale=1.25 --headless</pre>
+ * <pre>./jfx-linux-lab --tests=scale --monitors=1080p@2,1080p@1.5 --headless</pre>
  */
 public class ScaleLab {
 
     /**
      * Runs this lab as an application of its own, with its tests:
      * <pre>java ScaleLab.java</pre>
-     * or {@code ./jfx-tester --tests=scale}.
+     * or {@code ./jfx-linux-lab --tests=scale}.
      */
     public static void main(String[] args) {
         TestLab.launchLab("scale", args);
@@ -88,7 +88,7 @@ public class ScaleLab {
         again.setOnAction(e -> refresh());
         Label hint = new Label("The scale of each screen and of this window, the settings it comes from, and the "
                 + "tests of the bugs of the JBS that show at scales other than 1. Run them at 1.25, 1.5 or 2, "
-                + "such as with jfx-tester --scale=1.25.");
+                + "such as with jfx-linux-lab --scale=1.25.");
         hint.setWrapText(true);
         hint.getStyleClass().add("muted");
         VBox box = new VBox(10, title, info, again, hint);
@@ -345,13 +345,13 @@ public class ScaleLab {
     }
 
     /**
-     * The output scale that JavaFX must see, from how jfx-tester set up the
+     * The output scale that JavaFX must see, from how jfx-linux-lab set up the
      * desktop, or a skip where it has no clear answer.
      */
     private String outputScaleTest() {
         String monitors = System.getenv("JT_MONITORS");
         if (monitors == null || monitors.isBlank()) {
-            TestKit.skip("not in a session of jfx-tester (JT_MONITORS)");
+            TestKit.skip("not in a session of jfx-linux-lab (JT_MONITORS)");
         }
         double[] scales = Arrays.stream(monitors.split(","))
                 .mapToDouble(m -> m.contains("@") ? Double.parseDouble(m.substring(m.indexOf('@') + 1)) : 1).toArray();
